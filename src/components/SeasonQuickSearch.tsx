@@ -96,7 +96,7 @@ export default function SeasonQuickSearch({ lang }: { lang: string }) {
               {Array.isArray(stays) && stays.length === 0 && (
                 <p className="py-3 text-sm text-muted-foreground">
                   {t.full}{" "}
-                  <a href="https://wa.me/358441313131" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">{t.ask}</a>
+                  <a href="https://wa.me/35844131313" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">{t.ask}</a>
                 </p>
               )}
               {Array.isArray(stays) && stays.length > 0 && (
