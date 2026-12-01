@@ -159,7 +159,7 @@ async function init(){
  ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.38;ctl.minDistance=150;ctl.maxDistance=20000;ctl.screenSpacePanning=false;ctl.addEventListener('change',()=>dirty=true);
  ren.domElement.addEventListener('dblclick',e=>{const p=groundHit(e);if(!p)return;const T=W3(p[0],p[1]),off=cam.position.clone().sub(ctl.target).multiplyScalar(.5);if(off.length()<ctl.minDistance)off.setLength(ctl.minDistance);flyTo(T,T.clone().add(off),450)});
  const zoomBy=f=>{const T=ctl.target.clone(),off=cam.position.clone().sub(T).multiplyScalar(f);off.setLength(Math.max(ctl.minDistance,Math.min(ctl.maxDistance,off.length())));flyTo(T,T.clone().add(off),300)};$('#zin').onclick=()=>zoomBy(.6);$('#zout').onclick=()=>zoomBy(1.6);
- buildLabels();buildUI();resize();addEventListener('resize',resize);goArea(0,true);
+ buildLabels();buildUI();resize();addEventListener('resize',resize);goArea(0,true);startIntro();
  $('#sub').textContent=`${D.routes.length} Lahden kaupungin latua, yhteensä ${Math.round(D.stats.total/1000)} km. Kuntotiedot haettu ${D.snap}.`;
  $('#loader').style.opacity=0;setTimeout(()=>$('#loader').remove(),600);loop()}
 let sheetI=1;
@@ -202,11 +202,21 @@ function buildJumps(){const VS=1.5,CON=[.78,.79,.8],DARK=[.22,.26,.3],WH=[.97,.9
   if(j.h>25){parts.push([new THREE.BoxGeometry(1.4,Hh*.2,1.4),M(0,yTop+Hh*.2,-w*.2),RED]);const zs=L*.42,ys=prof(.42),hs=ys-tb;parts.push([new THREE.BoxGeometry(w*.5,hs,w*.5),M(0,tb+hs/2,zs),CON])}}
  if(!parts.length)return;const m=new THREE.Mesh(boxG(parts),new THREE.MeshLambertMaterial({vertexColors:true}));m.renderOrder=2;scene.add(m)}
 function buildVehicles(){const parts=[];for(const v of D.vehicles){const p=W3(v.x,v.y,0);parts.push([new THREE.CylinderGeometry(1.5,1.5,30,8),new THREE.Matrix4().makeTranslation(p.x,p.y+15,p.z),[.08,.12,.16]]);parts.push([new THREE.SphereGeometry(v.kone?9:6,14,10),new THREE.Matrix4().makeTranslation(p.x,p.y+32,p.z),[1,.83,0]])}if(parts.length)scene.add(new THREE.Mesh(boxG(parts),new THREE.MeshBasicMaterial({vertexColors:true})))}
-function flyTo(T,P,ms=1100){fly={t0:performance.now(),ms,fT:ctl.target.clone(),fP:cam.position.clone(),tT:T,tP:P}}
+let intro=null;
+function startIntro(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=D.custom,j=D.jumps[0]||{tx:c.x+500,ty:c.y},kf=innerWidth<=760?1.45:1;
+ let dx=j.tx-c.x,dy=j.ty-c.y;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
+ const Te=W3(c.x+dx*n*.55,c.y+dy*n*.55),g=W3(c.x-dx*520*kf,c.y-dy*520*kf),Pe=new THREE.Vector3(g.x,Te.y+430*kf,g.z);
+ const a1=Math.atan2(Pe.x-Te.x,Pe.z-Te.z),r1=Math.hypot(Pe.x-Te.x,Pe.z-Te.z),h1=Pe.y-Te.y;
+ intro={t0:0,ms:/introtest/.test(location.hash)?150000:11000,T0:W3((F.x0+F.x1)/2,(F.y0+F.y1)/2),Te,a0:a1-Math.PI*1.5,a1,r0:15500*kf,r1,h0:8200*kf,h1};ctl.enabled=false;stepIntro(0);
+ const stop=()=>{if(intro){intro=null;ctl.enabled=true}};for(const ev of['pointerdown','wheel','touchstart','keydown'])addEventListener(ev,stop,{once:true,passive:true})}
+function stepIntro(now){const I=intro;if(now&&!I.t0){I.n=(I.n||0)+1;if(I.n>=3)I.t0=now}const f=I.t0?Math.min(1,(now-I.t0)/I.ms):0,e=f<.5?4*f*f*f:1-(-2*f+2)**3/2,er=1-(1-f)**3;
+ const T=I.T0.clone().lerp(I.Te,e),a=I.a0+(I.a1-I.a0)*e,r=I.r0+(I.r1-I.r0)*er,hh=I.h0+(I.h1-I.h0)*er;
+ ctl.target.copy(T);cam.position.set(T.x+Math.sin(a)*r,T.y+hh,T.z+Math.cos(a)*r);cam.lookAt(T);dirty=true;if(f>=1){intro=null;ctl.enabled=true}}
+function flyTo(T,P,ms=1100){if(intro){intro=null;ctl.enabled=true}fly={t0:performance.now(),ms,fT:ctl.target.clone(),fP:cam.position.clone(),tT:T,tP:P}}
 let AREAS;
 function goArea(i,instant){const a=AREAS[i],kf=innerWidth<=760?1.6:1,T=W3(a.x,a.y),P=new THREE.Vector3(T.x+Math.sin(a.b)*a.d*kf,T.y+a.h*kf,T.z+Math.cos(a.b)*a.d*kf);if(instant){cam.position.copy(P);ctl.target.copy(T);ctl.update()}else flyTo(T,P)}
 function flyPoint(x,y,d=1300){const T=W3(x,y),off=cam.position.clone().sub(ctl.target);off.y=0;off.setLength(d*.8);flyTo(T,T.clone().add(off).setY(T.y+d*.75))}
-function loop(){requestAnimationFrame(loop);if(fly){const f=Math.min(1,(performance.now()-fly.t0)/fly.ms),e=f<.5?4*f*f*f:1-(-2*f+2)**3/2;ctl.target.lerpVectors(fly.fT,fly.tT,e);cam.position.lerpVectors(fly.fP,fly.tP,e);dirty=true;if(f>=1)fly=null}
+function loop(){requestAnimationFrame(loop);if(intro){stepIntro(performance.now());ren.render(scene,cam);placeLabels();dirty=false;return}if(fly){const f=Math.min(1,(performance.now()-fly.t0)/fly.ms),e=f<.5?4*f*f*f:1-(-2*f+2)**3/2;ctl.target.lerpVectors(fly.fT,fly.tT,e);cam.position.lerpVectors(fly.fP,fly.tP,e);dirty=true;if(f>=1)fly=null}
  ctl.update();if(dirty){ren.render(scene,cam);placeLabels();const a=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z);$('#compass svg').style.transform=`rotate(${a}rad)`;dirty=false}}
 
 const ray=new THREE.Raycaster();let down=null;
