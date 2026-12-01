@@ -121,9 +121,9 @@ const Header = () => {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 glass-card border-b border-border/30">
       <div className="container mx-auto px-3 sm:px-4">
-        <div className="flex items-center justify-between h-16 sm:h-20">
+        <div className="flex items-center justify-between gap-3 sm:gap-6 h-16 sm:h-20">
           {/* Logo and Mobile Weather */}
-          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 sm:gap-4 min-w-0 flex-1 2xl:flex-none">
             <Link to={homeHref} className="flex items-center flex-shrink-0">
               <img 
                 src={levilleLogo} 
@@ -133,17 +133,17 @@ const Header = () => {
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
-                className="h-10 sm:h-16 md:h-20 lg:h-24 w-auto"
+                className="h-10 sm:h-16 2xl:h-20 w-auto"
               />
             </Link>
             {/* Mobile Weather Widget - compact */}
-            <div className="md:hidden min-w-0">
+            <div className="2xl:hidden min-w-0">
               <WeatherWidget compact />
             </div>
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden 2xl:flex items-center gap-4 shrink-0 whitespace-nowrap">
             <WeatherWidget />
             <div className="w-px h-5 bg-border/50" />
             <button
@@ -181,7 +181,7 @@ const Header = () => {
           </nav>
 
           {/* Mobile Menu Button */}
-          <div className="flex items-center gap-1 md:hidden flex-shrink-0">
+          <div className="flex items-center gap-1 2xl:hidden flex-shrink-0">
             <button
               onClick={() => setIsSearchOpen(true)}
               className="p-2 text-foreground"
@@ -201,7 +201,7 @@ const Header = () => {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <nav className="md:hidden py-4 sm:py-6 border-t border-border/30 animate-fade-in">
+          <nav className="2xl:hidden py-4 sm:py-6 border-t border-border/30 animate-fade-in">
             <div className="flex flex-col gap-4">
               {navLinks.map((link) => (
                 <Link

@@ -92,7 +92,7 @@ const WeatherWidget = ({ compact = false }: WeatherWidgetProps) => {
   const coldestLabel = isEnglish ? "coldest in 24h" : "kylmin 24h:ssa";
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 text-foreground">
+    <div className={`flex items-center gap-1.5 sm:gap-2 text-foreground whitespace-nowrap [&>svg]:shrink-0 ${compact ? "flex-wrap sm:flex-nowrap" : "shrink-0"}`}>
       {getWeatherIcon(weather.weatherCode)}
       <span className="font-semibold text-sm sm:text-base">{weather.temperature}°C</span>
       {!compact && weather.minTemp24h !== null && (
