@@ -120,7 +120,7 @@ function buildTrails(){for(const m of[trailMesh,litMesh])if(m){scene.remove(m);m
  trailMesh=new THREE.Mesh(ribbon(vis,5.5,3,t=>mode==='diff'?DC[t.d]:(SC[t.s]||SC[0])),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}));trailMesh.renderOrder=4;scene.add(trailMesh);if(otherMesh){scene.remove(otherMesh);otherMesh=null}if(showOther){otherMesh=new THREE.Mesh(ribbon(D.others,3,2),new THREE.MeshBasicMaterial({color:0x7d8fa3,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));otherMesh.renderOrder=2;scene.add(otherMesh)}dirty=true}
 
 async function init(){
- D=await getJSON('salpausselka.json');F=D.frame;
+ D=await getJSON('salpausselka.json?v=20261201c');F=D.frame;
  const b=atob(D.h),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);hgt=new Uint16Array(u.buffer);
  cx=(F.x0+F.x1)/2;cy=(F.y0+F.y1)/2;hb=F.hmin;
  const ldT=u=>new Promise((ok,no)=>new THREE.TextureLoader().load(u,ok,undefined,no));

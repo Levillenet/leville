@@ -136,7 +136,7 @@ async function start(withCam){
  setTimeout(()=>{if(!sensor&&!$('#note').textContent)note(L('Puhelimen kompassia ei saatu käyttöön. Voit kääntää näkymää vetämällä.','Compass not available. Drag to look around.'))},4000);
  frame()}
 $('#go').onclick=()=>start(true);$('#nocam').onclick=()=>start(false);
-fetch('tunturit.json').then(r=>r.json()).then(d=>{D=d;const dec=G=>{const b=atob(G.d),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);G.a=a;return G};far=dec(d.far);near=dec(d.near);if(pos)compute()}).catch(()=>note(L('Aineiston lataus epäonnistui. Päivitä sivu.','Loading the data failed. Reload the page.')));
+fetch('tunturit.json?v=20261201c').then(r=>r.json()).then(d=>{D=d;const dec=G=>{const b=atob(G.d),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);G.a=a;return G};far=dec(d.far);near=dec(d.near);if(pos)compute()}).catch(()=>note(L('Aineiston lataus epäonnistui. Päivitä sivu.','Loading the data failed. Reload the page.')));
 window.__t={set:(h,p)=>{mH=h;mP=p},demo:()=>useDemo('demo'),list:()=>list.map(i=>[i.p.n,Math.round(i.d/1000),Math.round(i.brg),i.vis])};
 }
 </script>

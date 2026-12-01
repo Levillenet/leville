@@ -161,7 +161,7 @@ const W3=(x,y,up=0)=>new THREE.Vector3(x-cx,(H(x,y)-hb)*EX+up,-(y-cy));
 async function getJSON(url){const r=await fetch(url);const rd=r.body.getReader();let n=0,ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog.textContent='Ladataan aineistoa… '+(n/1e6).toFixed(1)+' Mt'}return JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()))}
 
 async function init(){
- D=await getJSON('levi.json');F=D.frame;
+ D=await getJSON('levi.json?v=20261201c');F=D.frame;
  const b=atob(D.h),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);hgt=new Uint16Array(u.buffer);
  cx=(F.x0+F.x1)/2;cy=(F.y0+F.y1)/2;hb=200;
  prog.textContent='Ladataan maastokuvaa…';
