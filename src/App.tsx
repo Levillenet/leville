@@ -747,6 +747,7 @@ const App = () => {
               {/* Short links to the standalone fell camera tool */}
               <Route path="/tunturit" element={<StaticPageRedirect to="/tunturi-ar/index.html?lang=fi" />} />
               <Route path="/en/fells" element={<StaticPageRedirect to="/tunturi-ar/index.html?lang=en" />} />
+              <Route path="/lahti" element={<StaticPageRedirect to="/lahti-3d/index.html" />} />
 
               {/* ===== 200-ALIAS STATIC ROUTES (Northern Lights cluster) ===== */}
               {/* BestTimeNorthernLightsLevi - DE/SV/ES/FR/NL */}

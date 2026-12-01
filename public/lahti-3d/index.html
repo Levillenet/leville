@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salpausselän ladut 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: selkeä latukartta, kuin opastaulu ladun varressa: nimet, pituudet, valaistus.
+IDEA: Salpausselän latukartta, jota voi pyörittää kädessä.
+PICTURE: koko ruudun 3D-maasto harjuineen ja järvineen; ladut nauhoina vaikeustason värein, valaistut ladut hehkuvat.
+COLOUR and TYPE: lumi ja kuusenvihreä, muste #14202b, valaistus lämmin keltainen, CustomSki punaisella omana merkkinään. Barlow Condensed + Barlow.
+LAYOUT: kartta täyttää ruudun; vasemmalla (puhelimessa alhaalla) paneeli: alueet, välilehdet, valitun kohteen kortti.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#eef3f7,#0e161d);--panel:light-dark(rgba(255,255,255,.96),rgba(17,26,34,.96));--ink:light-dark(#14202b,#e8eef3);--mute:light-dark(#5b6b78,#9fb0bd);--line:light-dark(#dbe3ea,#26343f);--chip:light-dark(#eef3f7,#1b2833);--cs:#d7262e;--lit:#ffb000;--sky1:light-dark(#cfe0ee,#0b1a2a);--sky2:light-dark(#f4f7fa,#2a3a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+#stage{position:fixed;inset:0;background:linear-gradient(var(--sky1),var(--sky2) 55%)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;cursor:pointer;will-change:transform;font-weight:600}
+.lb.off{display:none!important}
+.lb.cs{display:flex;flex-direction:column;align-items:center}
+.lb.cs b{background:var(--cs);color:#fff;font:700 17px/1 'Barlow Condensed',sans-serif;padding:7px 11px;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.4);border:2px solid #fff;letter-spacing:.02em}
+.lb.cs small{font:600 11px/1 Barlow;color:#fff;background:#14202b;padding:3px 6px;border-radius:0 0 5px 5px;margin-top:-1px}
+.lb.cs i{width:3px;height:22px;background:var(--cs)}.lb.cs u{width:11px;height:11px;border-radius:50%;background:var(--cs);border:2px solid #fff}
+.lb.rt{font:700 12px/1 'Barlow Condensed',sans-serif;color:#14202b;background:#fff;padding:3px 7px;border-radius:9px;border:1.5px solid #14202b}
+.lb.pl{font:600 13px/1 'Barlow Condensed',sans-serif;color:#33434f;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.lb.poi{display:flex;align-items:center;gap:4px;font:600 12px/1 Barlow,sans-serif;color:#14202b;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lb.poi s{width:17px;height:17px;border-radius:50%;border:2px solid #fff;flex:none;text-decoration:none;display:grid;place-items:center;font:700 9px/1 Barlow;color:#fff}
+.lb.poi.small span{display:none}
+.lb.sel{outline:3px solid var(--lit);outline-offset:2px;z-index:5}
+.d0{background:#2fa651}.d1{background:#226ee0}.d2{background:#de3030}.d3{background:#19191e}
+.lb.veh{display:flex;align-items:center;gap:5px;font:700 12px/1 'Barlow Condensed',sans-serif;color:#14202b;background:#ffd400;padding:3px 7px 3px 4px;border-radius:9px;border:1.5px solid #14202b}.lb.veh s{width:10px;height:10px;border-radius:50%;background:#14202b;text-decoration:none}
+.st{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+.c-p{background:#226ee0;border-radius:4px!important}.c-kahvila{background:#d9541e}.c-laavu{background:#8a5a2b}.c-nahtavyys{background:#7a4fd6}
+#panel{position:fixed;left:12px;top:12px;bottom:12px;width:360px;background:var(--panel);border-radius:14px;box-shadow:0 10px 30px rgba(10,20,30,.25);display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(8px)}
+#panel>*{flex-shrink:0}#panel>#list{flex:1 1 0;min-height:60px}
+header{padding:14px 16px 6px}
+h1{font:700 30px/1.05 'Barlow Condensed',sans-serif;margin:0;letter-spacing:.01em}
+.sub{color:var(--mute);font-size:13px;margin-top:3px}
+.sides{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+.sides button,.chips button{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:20px;padding:0 12px;height:34px;cursor:pointer;flex:none}
+.sides button.on,.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sides button.csb{background:var(--cs);border-color:var(--cs);color:#fff}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 10px}
+.tabs button{font:600 13px/1 Barlow,sans-serif;border:0;background:none;height:42px;flex:1;color:var(--mute);border-bottom:3px solid transparent;padding:0 4px;cursor:pointer}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--cs)}
+#card{border-bottom:1px solid var(--line);padding:12px 16px;display:none;position:relative}
+#card.on{display:block;max-height:55%;overflow-y:auto}
+#card h2{font:700 24px/1.05 'Barlow Condensed',sans-serif;margin:0 30px 4px 0}
+#card .k{color:var(--mute);font-size:13px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:14px}
+#card dt{color:var(--mute)}#card dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#card a{color:var(--cs);font-weight:600}#card p{margin:8px 0 0;font-size:14px}
+#x{position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:var(--chip);color:var(--ink);border-radius:50%;font-size:18px;cursor:pointer}
+.tag{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+#list{overflow-y:auto;padding:4px 0 12px}
+.chips{display:flex;gap:6px;padding:8px 16px 4px;flex-wrap:wrap}.chips button{height:30px;font-size:12px}
+.grp{font:700 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:var(--mute);padding:14px 16px 6px}
+.it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:9px 16px;min-height:44px;cursor:pointer;font:inherit}
+.it:hover,.it:focus-visible{background:var(--chip);outline:none}
+.it .m{flex:1}.it .m b{display:block;font-weight:600}.it .m small{color:var(--mute);font-size:13px}
+.it .r{color:var(--mute);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{width:14px;height:14px;border-radius:4px;flex:none}
+.legend{padding:6px 16px 0;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px}.legend span{white-space:nowrap}
+.bulb{display:inline-block;width:18px;height:6px;border-radius:3px;background:var(--lit);vertical-align:1px;margin-right:5px}
+footer{font-size:11.5px;color:var(--mute);padding:8px 16px;border-top:1px solid var(--line)}footer a{color:inherit}
+#loader{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;transition:opacity .5s}
+#loader div{font:700 30px 'Barlow Condensed',sans-serif;text-align:center}#loader small{display:block;font:500 14px Barlow;color:var(--mute);margin-top:6px}
+#hint{position:fixed;right:14px;bottom:14px;background:var(--panel);color:var(--mute);font-size:12.5px;padding:8px 12px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#compass{position:fixed;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18);border:0;cursor:pointer;display:grid;place-items:center}
+#zoom{position:fixed;right:14px;top:68px;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18)}#zoom button{width:44px;height:44px;border:0;background:none;color:var(--ink);font:600 22px/1 Barlow,sans-serif;cursor:pointer}#zoom button+button{border-top:1px solid var(--line)}
+#grab{display:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0;border:0;padding:0;cursor:pointer}
+@media(max-width:760px){#zoom{right:10px;top:62px}#panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:16px 16px 0 0}#panel.min{height:132px}h1{font-size:25px}header{padding:10px 14px 4px}#hint{display:none}#grab{display:block}#compass{top:10px;right:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loader"><div>Ladataan Salpausselkää<small id="prog">Haetaan korkeusmallia ja latuja…</small></div></div>
+<div id="stage"></div>
+<div id="labels"></div>
+<button id="compass" aria-label="Kohdista pohjoiseen"><svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M0-11 5 0H-5Z" fill="#d7262e"/><path d="M0 11 5 0H-5Z" fill="#8a99a6"/></svg></button>
+<div id="zoom"><button id="zin" aria-label="Lähennä">+</button><button id="zout" aria-label="Loitonna">−</button></div>
+<aside id="panel">
+ <button id="grab" aria-label="Suurenna tai pienennä paneeli"></button>
+ <header><h1>Salpausselän ladut 3D</h1><div class="sub" id="sub">Pyöritä ja zoomaa. Napauta latua, reittiä tai kohdetta.</div></header>
+ <div class="sides" id="sides"></div>
+ <div id="card"></div>
+ <nav class="tabs" id="tabs"></nav>
+ <div id="list"></div>
+ <footer>Ladut ja kuntotiedot: <a href="https://lahti.sometec.fi/">Lahden kaupungin latupalvelu</a> (tallenne) · maasto ja kohteet © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a> · korkeusmalli Mapzen Terrain Tiles · korkeudet 2,5×<br><b>Kartta ei ole virallinen latukartta.</b> Kuntotiedot ja koneiden sijainnit ovat hetken tallenne, eivät reaaliaikaisia.</footer>
+</aside>
+<div id="hint">Vedä: pyöritä · Oikea painike / kaksi sormea: siirrä · Rulla: zoomaa</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EX=2.5,DN=['','Helppo','Keskivaikea','Vaikea'],SC={0:[.55,.6,.65],1:[.1,.6,.2],2:[.93,.07,.83],3:[.9,.8,.03],4:[.9,.8,.03],5:[.9,.8,.03],6:[.65,0,.13],7:[.5,.23,.02],8:[.08,.08,.1],9:[.08,.08,.1],10:[.5,.5,.5]},SCSS=s=>'rgb('+(SC[s]||SC[0]).map(v=>Math.round(v*255)).join(',')+')',DC=[[.18,.65,.32],[.13,.43,.88],[.87,.19,.19],[.1,.1,.12]];
+const CATN={p:'Pysäköinti ja lähtöpaikat',kahvila:'Kahvilat ja ravintolat',laavu:'Laavut ja taukopaikat',nahtavyys:'Nähtävyydet ja urheilupaikat'},IC={p:'P',kahvila:'K',laavu:'L',nahtavyys:'N'};
+const km=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' km':Math.round(v/10)*10+' m';
+const prog=$('#prog');
+let D,hgt,F,cx,cy,hb,scene,cam,ren,ctl,labels=[],sel=null,selMesh=null,tab='routes',dirty=true,litOnly=false,diffF=new Set([1,2,3]),mode='diff',showOther=false,otherMesh=null,trailMesh=null,litMesh=null,fly=null;
+function H(x,y){const c=(x-F.x0)/F.step,r=(F.y1-y)/F.step;const c0=Math.max(0,Math.min(F.gx-2,Math.floor(c))),r0=Math.max(0,Math.min(F.gy-2,Math.floor(r)));const fc=Math.min(1,Math.max(0,c-c0)),fr=Math.min(1,Math.max(0,r-r0));const i=r0*F.gx+c0;return(hgt[i]*(1-fc)*(1-fr)+hgt[i+1]*fc*(1-fr)+hgt[i+F.gx]*(1-fc)*fr+hgt[i+F.gx+1]*fc*fr)/10}
+const W3=(x,y,up=0)=>new THREE.Vector3(x-cx,(H(x,y)-hb)*EX+up,-(y-cy));
+async function getJSON(url){const r=await fetch(url);const rd=r.body.getReader();let n=0,ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog.textContent='Ladataan aineistoa… '+(n/1e6).toFixed(1)+' Mt'}return JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()))}
+function drape(s,up){const pts=[];for(let i=0;i<s.length-1;i++){const a=s[i],b=s[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(len/14));for(let t=0;t<n;t++)pts.push(W3(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n,up))}pts.push(W3(...s.at(-1),up));return pts}
+function ribbon(list,w,up,colF){const pos=[],col=[],idx=[];for(const t of list){const pts=t.dr||(t.dr=drape(t.g,0)),c=colF?colF(t):null,base=pos.length/3;for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let nx=-(b.z-a.z),nz=b.x-a.x;const n=Math.hypot(nx,nz)||1;nx*=w/n;nz*=w/n;const p=pts[i];pos.push(p.x+nx,p.y+up,p.z+nz,p.x-nx,p.y+up,p.z-nz);if(c)col.push(...c,...c);if(i){const k=base+i*2;idx.push(k-2,k-1,k,k,k-1,k+1)}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(colF)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);return g}
+function buildTrails(){for(const m of[trailMesh,litMesh])if(m){scene.remove(m);m.geometry.dispose()}
+ const vis=D.trails.filter(t=>diffF.has(t.d)&&(!litOnly||t.lit));
+ litMesh=new THREE.Mesh(ribbon(vis.filter(t=>t.lit),11,2.2),new THREE.MeshBasicMaterial({color:0xffb000,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));litMesh.renderOrder=3;scene.add(litMesh);
+ trailMesh=new THREE.Mesh(ribbon(vis,5.5,3,t=>mode==='diff'?DC[t.d]:(SC[t.s]||SC[0])),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}));trailMesh.renderOrder=4;scene.add(trailMesh);if(otherMesh){scene.remove(otherMesh);otherMesh=null}if(showOther){otherMesh=new THREE.Mesh(ribbon(D.others,3,2),new THREE.MeshBasicMaterial({color:0x7d8fa3,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));otherMesh.renderOrder=2;scene.add(otherMesh)}dirty=true}
+
+async function init(){
+ D=await getJSON('salpausselka.json');F=D.frame;
+ const b=atob(D.h),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);hgt=new Uint16Array(u.buffer);
+ cx=(F.x0+F.x1)/2;cy=(F.y0+F.y1)/2;hb=F.hmin;
+ const ldT=u=>new Promise((ok,no)=>new THREE.TextureLoader().load(u,ok,undefined,no));
+ prog.textContent='Ladataan maastokuvaa…';const tex=await ldT('maasto.webp'),texK=await ldT('keskus.webp');
+ ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));$('#stage').appendChild(ren.domElement);ren.setClearColor(0,0);ren.outputEncoding=THREE.sRGBEncoding;
+ scene=new THREE.Scene();scene.fog=new THREE.Fog(0xdfe9f1,11000,22000);cam=new THREE.PerspectiveCamera(40,1,15,50000);
+ for(const t of[tex,texK]){t.anisotropy=ren.capabilities.getMaxAnisotropy();t.encoding=THREE.sRGBEncoding}
+ const n=F.gx*F.gy,pos=new Float32Array(n*3),uv=new Float32Array(n*2);
+ for(let r=0;r<F.gy;r++)for(let c=0;c<F.gx;c++){const i=r*F.gx+c;pos[i*3]=F.x0+c*F.step-cx;pos[i*3+1]=(hgt[i]/10-hb)*EX;pos[i*3+2]=-(F.y1-r*F.step-cy);uv[i*2]=c/(F.gx-1);uv[i*2+1]=1-r/(F.gy-1)}
+ const idx=new Uint32Array((F.gx-1)*(F.gy-1)*6);let k=0;for(let r=0;r<F.gy-1;r++)for(let c=0;c<F.gx-1;c++){const a=r*F.gx+c,b2=a+1,d=a+F.gx,e=d+1;idx.set([a,d,b2,b2,d,e],k);k+=6}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+ scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex})));
+ {const[vx0,vx1,vy0,vy1]=D.vbox,st=7,nx=Math.round((vx1-vx0)/st)+1,ny=Math.round((vy1-vy0)/st)+1,P=new Float32Array(nx*ny*3),U=new Float32Array(nx*ny*2),C=new Float32Array(nx*ny*4);
+  for(let r=0;r<ny;r++)for(let c=0;c<nx;c++){const i=r*nx+c,x=vx0+c*st,y=vy1-r*st;P[i*3]=x-cx;P[i*3+1]=(H(x,y)-hb)*EX+.5;P[i*3+2]=-(y-cy);U[i*2]=c/(nx-1);U[i*2+1]=1-r/(ny-1);const e=Math.min(x-vx0,vx1-x,y-vy0,vy1-y);C[i*4]=C[i*4+1]=C[i*4+2]=1;C[i*4+3]=Math.min(1,e/80)}
+  const I=new Uint32Array((nx-1)*(ny-1)*6);let q=0;for(let r=0;r<ny-1;r++)for(let c=0;c<nx-1;c++){const a=r*nx+c,b2=a+1,d=a+nx,e=d+1;I.set([a,d,b2,b2,d,e],q);q+=6}
+  const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.BufferAttribute(P,3));vg.setAttribute('uv',new THREE.BufferAttribute(U,2));vg.setAttribute('color',new THREE.BufferAttribute(C,4));vg.setIndex(new THREE.BufferAttribute(I,1));vg.computeVertexNormals();
+  const vm=new THREE.Mesh(vg,new THREE.MeshLambertMaterial({map:texK,vertexColors:true,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,depthWrite:false}));vm.renderOrder=1;scene.add(vm)}
+ {const pos=[],col=[];const WALL=[[.80,.78,.75],[.50,.37,.29]],ROOF=[.97,.98,1];const push=(a,b,c,k)=>{pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);for(let i=0;i<3;i++)col.push(k[0],k[1],k[2])};
+  for(const B of D.blds){const hm=B[0],kd=B[1],pts=[];for(let i=2;i<B.length;i+=2)pts.push([B[i],B[i+1]]);let lo=1e9,hi=-1e9;for(const p of pts){const z=H(p[0],p[1]);if(z<lo)lo=z;if(z>hi)hi=z}
+   const yb=(lo-hb)*EX-1,yt=(hi-hb)*EX+hm*1.3;const v=pts.map(p=>new THREE.Vector2(p[0],p[1]));if(THREE.ShapeUtils.isClockWise(v))v.reverse();const nn=v.length,T=v.map(p=>new THREE.Vector3(p.x-cx,yt,-(p.y-cy))),Bt=v.map(p=>new THREE.Vector3(p.x-cx,yb,-(p.y-cy)));
+   const sh=.86+.14*(Math.abs(pts[0][0]*7+pts[0][1]*13)%10)/10,wc=WALL[kd].map(c=>c*sh);for(let i=0;i<nn;i++){const j=(i+1)%nn;push(Bt[i],Bt[j],T[j],wc);push(Bt[i],T[j],T[i],wc)}for(const f of THREE.ShapeUtils.triangulateShape(v,[]))push(T[f[0]],T[f[1]],T[f[2]],ROOF)}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.computeVertexNormals();const bm=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));bm.renderOrder=2;scene.add(bm)}
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8090a0,.78));const sun=new THREE.DirectionalLight(0xfff4e6,.42);sun.position.set(-3000,4000,-2000);scene.add(sun);
+ // CustomSki beacon
+ {const c=D.custom,p=W3(c.x,c.y,0),m=new THREE.Mesh(new THREE.CylinderGeometry(5,5,90,12),new THREE.MeshBasicMaterial({color:0xd7262e}));m.position.copy(p).y+=45;scene.add(m);const r=new THREE.Mesh(new THREE.RingGeometry(26,36,40),new THREE.MeshBasicMaterial({color:0xd7262e,side:THREE.DoubleSide,depthTest:false}));r.rotation.x=-Math.PI/2;r.position.copy(p).y+=3;r.renderOrder=5;scene.add(r)}
+ buildTrails();buildJumps();buildVehicles();
+ ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.38;ctl.minDistance=150;ctl.maxDistance=20000;ctl.screenSpacePanning=false;ctl.addEventListener('change',()=>dirty=true);
+ ren.domElement.addEventListener('dblclick',e=>{const p=groundHit(e);if(!p)return;const T=W3(p[0],p[1]),off=cam.position.clone().sub(ctl.target).multiplyScalar(.5);if(off.length()<ctl.minDistance)off.setLength(ctl.minDistance);flyTo(T,T.clone().add(off),450)});
+ const zoomBy=f=>{const T=ctl.target.clone(),off=cam.position.clone().sub(T).multiplyScalar(f);off.setLength(Math.max(ctl.minDistance,Math.min(ctl.maxDistance,off.length())));flyTo(T,T.clone().add(off),300)};$('#zin').onclick=()=>zoomBy(.6);$('#zout').onclick=()=>zoomBy(1.6);
+ buildLabels();buildUI();resize();addEventListener('resize',resize);goArea(0,true);
+ $('#sub').textContent=`${D.routes.length} Lahden kaupungin latua, yhteensä ${Math.round(D.stats.total/1000)} km. Kuntotiedot haettu ${D.snap}.`;
+ $('#loader').style.opacity=0;setTimeout(()=>$('#loader').remove(),600);loop()}
+function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;const pn=$('#panel').getBoundingClientRect();if(w>760)cam.setViewOffset(w+pn.right,h,0,0,w,h);else cam.setViewOffset(w,h+pn.height,0,pn.height,w,h);cam.updateProjectionMatrix();labels.forEach(L=>{L.bw=0;L.bh=0});dirty=true}
+
+function addLabel(kind,html,cls,p,o,pri){const e=document.createElement('div');e.className='lb '+cls;e.innerHTML=html;$('#labels').appendChild(e);const L={e,p,o,kind,pri};if(kind!=='pl')e.addEventListener('click',ev=>{ev.stopPropagation();select(kind,o,true)});labels.push(L);o.lab=L;return L}
+function buildLabels(){const c=D.custom;addLabel('cs','<b>CustomSki</b><small>Suksikauppa ja huolto</small><i></i><u></u>','cs',W3(c.x,c.y,95),c,100);
+ D.routes.forEach(r=>addLabel('route',esc(r.name),'rt',W3(r.x,r.y,8),r,60-r.len/2000));
+ D.vehicles.forEach(v=>addLabel('veh',`<s></s><span>${esc(v.kone?'Latukone':'Huoltoajoneuvo')} · ${vtime(v)}</span>`,'veh',W3(v.x,v.y,34),v,v.kone?70:20));
+ D.places.forEach(p=>addLabel('pl',esc(p.n),'pl',W3(p.x,p.y,12),p,p.peak?45:50));
+ D.pois.forEach(q=>addLabel('poi',`<s class="c-${q.cat}">${IC[q.cat]}</s><span>${esc(q.name)}</span>`,'poi',W3(q.x,q.y,3),q,q.cat==='p'?34:q.cat==='kahvila'?30:26));
+ labels.sort((a,b)=>b.pri-a.pri)}
+const v3=new THREE.Vector3();
+function placeLabels(){const w=innerWidth,h=innerHeight,boxes=[],dist=cam.position.distanceTo(ctl.target);
+ for(const L of labels){let show=true;const o=L.o,isSel=sel&&sel.o===o||L.kind==='cs';
+  if(L.kind==='veh')show=o.kone||dist<3000;if(L.kind==='poi')show=dist<4500||tab==='poi'||isSel;if(L.kind==='route')show=dist<9000||isSel;if(L.kind==='pl')show=dist>1800;
+  if(show){v3.copy(L.p).project(cam);if(v3.z>1||v3.x<-1.1||v3.x>1.1||v3.y<-1.1||v3.y>1.1)show=false}
+  if(!show){L.e.classList.add('off');continue}
+  const x=(v3.x+1)/2*w,y=(1-v3.y)/2*h;L.e.classList.remove('off');const bw=L.bw||(L.bw=L.e.offsetWidth||60),bh=L.bh||(L.bh=L.e.offsetHeight||18);
+  let bx=x-bw/2,by=L.kind==='cs'?y-bh:y-bh/2;
+  if(!isSel){const hit=boxes.some(b=>bx<b[2]&&bx+bw>b[0]&&by<b[3]&&by+bh>b[1]);if(hit){if(L.kind==='poi'){L.e.classList.add('small');L.bw=0;bx=x-9}else{L.e.classList.add('off');continue}}else if(L.kind==='poi'&&L.e.classList.contains('small')&&dist<2200){L.e.classList.remove('small');L.bw=0}}
+  const sm=L.e.classList.contains('small');boxes.push([bx,by,bx+(sm?18:bw),by+bh]);L.e.style.transform=`translate(${bx|0}px,${by|0}px)`;L.e.style.zIndex=L.kind==='cs'?90:isSel?80:Math.round(L.pri)}}
+
+function boxG(list){const pos=[],col=[],idx=[];for(const[g,m,c]of list){g.applyMatrix4(m);const a=g.attributes.position,b=pos.length/3;for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c[0],c[1],c[2])}const ix=g.index?g.index.array:[...Array(a.count).keys()];for(const i of ix)idx.push(i+b)}const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));o.setIndex(idx);o.computeVertexNormals();return o}
+function buildJumps(){const VS=1.5,CON=[.78,.79,.8],DARK=[.22,.26,.3],WH=[.97,.98,1],RED=[.8,.15,.15],parts=[];
+ for(const j of D.jumps){const top=W3(j.tx,j.ty),bot=W3(j.bx,j.by),dx=bot.x-top.x,dz=bot.z-top.z,L=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),Hh=j.h*VS,y0=bot.y+3,yTop=Math.max(top.y,bot.y)+Hh,w=j.w*1.5;
+  const M=(px,py,pz,rx)=>new THREE.Matrix4().makeTranslation(top.x,0,top.z).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeTranslation(px,py,pz)).multiply(new THREE.Matrix4().makeRotationX(rx||0));
+  const N=14,prof=t=>y0+(yTop-y0)*Math.pow(1-t,1.7);for(let k=0;k<N;k++){const t0=k/N,t1=(k+1)/N,za=t0*L,zb=t1*L,ya=prof(t0),yb=prof(t1),len=Math.hypot(zb-za,yb-ya),ang=Math.atan2(ya-yb,zb-za);
+   parts.push([new THREE.BoxGeometry(w,2.2,len+.6),M(0,(ya+yb)/2,(za+zb)/2,ang),WH]);parts.push([new THREE.BoxGeometry(w+1.6,1.2,len+.6),M(0,(ya+yb)/2-1.7,(za+zb)/2,ang),DARK])}
+  const tb=Math.min(top.y,bot.y)-2,th=yTop-tb;parts.push([new THREE.BoxGeometry(w*1.05,th,w*.9),M(0,tb+th/2,-w*.35),CON]);parts.push([new THREE.BoxGeometry(w*1.7,Hh*.13,w*1.6),M(0,yTop+Hh*.02,-w*.2),DARK]);parts.push([new THREE.BoxGeometry(w*1.9,1.5,w*1.8),M(0,yTop+Hh*.1,-w*.2),WH]);
+  if(j.h>25){parts.push([new THREE.BoxGeometry(1.4,Hh*.2,1.4),M(0,yTop+Hh*.2,-w*.2),RED]);const zs=L*.42,ys=prof(.42),hs=ys-tb;parts.push([new THREE.BoxGeometry(w*.5,hs,w*.5),M(0,tb+hs/2,zs),CON])}}
+ if(!parts.length)return;const m=new THREE.Mesh(boxG(parts),new THREE.MeshLambertMaterial({vertexColors:true}));m.renderOrder=2;scene.add(m)}
+function buildVehicles(){const parts=[];for(const v of D.vehicles){const p=W3(v.x,v.y,0);parts.push([new THREE.CylinderGeometry(1.5,1.5,30,8),new THREE.Matrix4().makeTranslation(p.x,p.y+15,p.z),[.08,.12,.16]]);parts.push([new THREE.SphereGeometry(v.kone?9:6,14,10),new THREE.Matrix4().makeTranslation(p.x,p.y+32,p.z),[1,.83,0]])}if(parts.length)scene.add(new THREE.Mesh(boxG(parts),new THREE.MeshBasicMaterial({vertexColors:true})))}
+function flyTo(T,P,ms=1100){fly={t0:performance.now(),ms,fT:ctl.target.clone(),fP:cam.position.clone(),tT:T,tP:P}}
+let AREAS;
+function goArea(i,instant){const a=AREAS[i],kf=innerWidth<=760?1.6:1,T=W3(a.x,a.y),P=new THREE.Vector3(T.x+Math.sin(a.b)*a.d*kf,T.y+a.h*kf,T.z+Math.cos(a.b)*a.d*kf);if(instant){cam.position.copy(P);ctl.target.copy(T);ctl.update()}else flyTo(T,P)}
+function flyPoint(x,y,d=1300){const T=W3(x,y),off=cam.position.clone().sub(ctl.target);off.y=0;off.setLength(d*.8);flyTo(T,T.clone().add(off).setY(T.y+d*.75))}
+function loop(){requestAnimationFrame(loop);if(fly){const f=Math.min(1,(performance.now()-fly.t0)/fly.ms),e=f<.5?4*f*f*f:1-(-2*f+2)**3/2;ctl.target.lerpVectors(fly.fT,fly.tT,e);cam.position.lerpVectors(fly.fP,fly.tP,e);dirty=true;if(f>=1)fly=null}
+ ctl.update();if(dirty){ren.render(scene,cam);placeLabels();const a=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z);$('#compass svg').style.transform=`rotate(${a}rad)`;dirty=false}}
+
+const ray=new THREE.Raycaster();let down=null;
+function groundHit(ev){const r=ren.domElement.getBoundingClientRect();ray.setFromCamera({x:(ev.clientX-r.left)/r.width*2-1,y:-(ev.clientY-r.top)/r.height*2+1},cam);const o=ray.ray.origin,d=ray.ray.direction;for(let t=0;t<40000;t+=8){const px=o.x+d.x*t,py=o.y+d.y*t,pz=o.z+d.z*t,x=px+cx,y=-pz+cy;if(x<F.x0||x>F.x1||y<F.y0||y>F.y1){if(t>3000&&py<0)return null;continue}if(py<=(H(x,y)-hb)*EX)return[x,y]}return null}
+function segD(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((px-a[0])*dx+(py-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
+function nearest(x,y){let best=null,bd=1e9;const tol=Math.max(25,cam.position.distanceTo(ctl.target)/80);D.trails.forEach((t,ti)=>{if(!diffF.has(t.d)||litOnly&&!t.lit)return;for(let i=0;i<t.g.length-1;i++){const d=segD(x,y,t.g[i],t.g[i+1]);if(d<bd){bd=d;best=ti}}});return bd<tol?best:null}
+document.addEventListener('pointerdown',e=>{if(e.target===ren?.domElement)down=[e.clientX,e.clientY]});
+document.addEventListener('pointerup',e=>{if(!down||e.target!==ren.domElement)return;const mv=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(mv>6)return;const p=groundHit(e);if(!p)return;const n=nearest(...p);if(n!==null)select('route',D.routes[D.trails[n].r],false);else clearSel()});
+
+const fmt=s=>{const m=/(\d+)[.-](\d+)[.-](\d+) (\d+):(\d+)/.exec(s||'');return m?`${+m[3]}.${+m[2]}.${m[1]} klo ${m[4]}.${m[5]}`:'–'};
+function vtime(v){return new Intl.DateTimeFormat('fi-FI',{timeZone:'Europe/Helsinki',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(v.t*1000))}
+function clearSel(){if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');sel=null;if(selMesh){scene.remove(selMesh);selMesh=null}$('#card').classList.remove('on');renderList();dirty=true}
+function hl(list){const m=new THREE.Mesh(ribbon(list,16,1.6),new THREE.MeshBasicMaterial({color:0xffe600,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));m.renderOrder=3;return m}
+function select(kind,o,doFly){if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');if(selMesh){scene.remove(selMesh);selMesh=null}sel={kind,o};if(o.lab)o.lab.e.classList.add('sel');let x=o.x,y=o.y,d=1300,html='';
+ if(kind==='route'){const ts=o.ids.map(i=>D.trails[i]);selMesh=hl(ts);d=Math.max(1800,o.len*.55);
+  html=`<div class="k">Latu · Lahden kaupunki</div><h2>${esc(o.name)}</h2><dl><dt>Kunto</dt><dd><span class="st" style="background:${SCSS(o.s)}"></span>${esc(o.stxt||'Ei tietoa')}</dd><dt>Kunnostettu</dt><dd>${esc(fmt(o.maint))}</dd><dt>Pituus</dt><dd>${esc(o.olen||km(o.len))}</dd><dt>Vaikeus</dt><dd><span class="tag d${o.d}"></span>${esc(o.dn||DN[o.d])}</dd><dt>Valaistus</dt><dd>${o.lit?'Kyllä':'Ei'}</dd>${o.style?`<dt>Tyyli</dt><dd>${esc(o.style)}</dd>`:''}</dl>${o.clipped?'<div class="k" style="margin-top:6px">Osa ladusta jää kartan alueen ulkopuolelle.</div>':''}<div class="k" style="margin-top:6px">Tilanne ${esc(D.snap)}. Ajantasainen tieto: <a href="https://lahti.sometec.fi/" target="_blank" rel="noopener">Lahden latupalvelu →</a></div>`}
+ else if(kind==='veh'){d=900;html=`<div class="k">${o.kone?'Latukone':'Huoltoajoneuvo'}</div><h2>${esc(o.name)}</h2><dl><dt>Tyyppi</dt><dd>${esc(o.type)}</dd><dt>Viimeisin sijainti</dt><dd>${vtime(o)}</dd></dl><div class="k" style="margin-top:6px">Sijainti on tallenne hetkeltä ${esc(D.snap)}, ei reaaliaikainen.</div>`}
+ else if(kind==='trail'){selMesh=hl([o]);const mid=o.g[o.g.length>>1];x=mid[0];y=mid[1];const idx=D.trails.indexOf(o),rs=D.routes.filter(r=>r.ids.includes(idx));
+  html=`<div class="k">Latuosuus</div><h2>${esc(o.n||'Latu')}</h2><dl><dt>Pituus</dt><dd>${km(o.len)}</dd><dt>Vaikeus</dt><dd><span class="tag d${o.d}"></span>${DN[o.d]}</dd><dt>Valaistu</dt><dd>${o.lit?'Kyllä':'Ei'}</dd></dl>${rs.length?`<p>Kuuluu reitteihin: ${rs.map(r=>`<a href="#" data-r="${D.routes.indexOf(r)}">${esc(r.name)}</a>`).join(', ')}</p>`:''}`}
+ else if(kind==='cs'){d=1100;html=`<div class="k" style="color:var(--cs);font-weight:600">Suksikauppa ja suksihuolto</div><h2>CustomSki</h2><div class="k">${esc(o.addr)}</div><dl><dt>Sijainti</dt><dd>Ladun varressa</dd><dt>Puhelin</dt><dd>${esc(o.phone)}</dd></dl><p><a href="${esc(o.web)}" target="_blank" rel="noopener">suksikauppa.fi →</a></p>`}
+ else{html=`<div class="k"><span class="tag c-${o.cat}"></span>${esc(o.sub)}</div><h2>${esc(o.name)}</h2>${/^https?:\/\//.test(o.web)?`<p><a href="${esc(o.web)}" target="_blank" rel="noopener">Verkkosivu →</a></p>`:''}`}
+ if(selMesh)scene.add(selMesh);$('#card').innerHTML='<button id="x" aria-label="Sulje">×</button>'+html;$('#card').classList.add('on');$('#x').onclick=clearSel;
+ $('#card').querySelectorAll('[data-r]').forEach(a=>a.onclick=e=>{e.preventDefault();select('route',D.routes[+a.dataset.r],true)});
+ if(doFly)flyPoint(x,y,d*(innerWidth<=760?1.5:1));if(innerWidth<=760&&$('#panel').classList.contains('min')){$('#panel').classList.remove('min');setTimeout(resize,30)}renderList();dirty=true}
+
+function buildUI(){const c=D.custom,pl=n=>D.places.find(p=>p.n===n)||{x:0,y:0};
+ AREAS=[{n:'Koko alue',x:(F.x0+F.x1)/2+1500,y:(F.y0+F.y1)/2+600,b:.1,d:8600,h:6800},{n:'Urheilukeskus',x:pl('Salpausselkä').x-300,y:pl('Salpausselkä').y+500,b:2.6,d:2100,h:1500},{n:'Tapanila',x:pl('Tapanila').x,y:pl('Tapanila').y+600,b:2.9,d:2600,h:1700},{n:'Messilä',x:pl('Messilä').x,y:pl('Messilä').y-300,b:3.3,d:3000,h:1900},{n:'Tiirismaa',x:pl('Tiirismaa').x,y:pl('Tiirismaa').y,b:2.8,d:3200,h:2000}];
+ $('#sides').innerHTML=AREAS.map((a,i)=>`<button data-i="${i}" class="${i?'':'on'}">${a.n}</button>`).join('')+'<button class="csb" data-cs="1">CustomSki</button>';
+ $('#sides').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cs){select('cs',c,true);return}$('#sides').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));goArea(+b.dataset.i)};
+ renderTabs();renderList();
+ $('#compass').onclick=()=>{const T=ctl.target.clone(),d=cam.position.distanceTo(T),h=cam.position.y-T.y,r=Math.sqrt(Math.max(0,d*d-h*h));flyTo(T,new THREE.Vector3(T.x,cam.position.y,T.z+r),700)};
+ $('#grab').onclick=()=>{$('#panel').classList.toggle('min');setTimeout(resize,30)}}
+function renderTabs(){const T=[['routes','Reitit ja ladut'],['poi','Paikat']];$('#tabs').innerHTML=T.map(([k,n])=>`<button data-t="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderList();dirty=true}}
+function item(kind,i,sw,title,small,right,on){return`<button class="it" data-k="${kind}" data-i="${i}" ${on?'style="background:var(--chip)"':''}>${sw}<span class="m"><b>${esc(title)}</b>${small?`<small>${esc(small)}</small>`:''}</span><span class="r">${esc(right||'')}</span></button>`}
+function renderList(){let h='';
+ if(tab==='routes'){h=`<div class="chips"><button data-mode="diff" class="${mode==='diff'?'on':''}">Väri: vaikeus</button><button data-mode="st" class="${mode==='st'?'on':''}">Väri: kunto</button><button data-oth="1" class="${showOther?'on':''}">Muut ladut</button><button data-lit="1" class="${litOnly?'on':''}"><span class="bulb"></span>Vain valaistut</button>${[1,2,3].map(d=>`<button data-d="${d}" class="${diffF.has(d)?'on':''}"><span class="tag d${d}" style="margin-right:4px"></span>${DN[d]}</button>`).join('')}</div>
+  <div class="legend"><span><span class="bulb"></span>keltainen reunus = valaistu latu</span>${mode==='st'?'<span><span class="st" style="background:rgb(26,153,51)"></span>hyvä</span><span><span class="st" style="background:rgb(230,204,8)"></span>tyydyttävä</span><span><span class="st" style="background:rgb(20,20,26)"></span>suljettu tai kunnossapito lopetettu</span>':''}</div><div class="grp">LAHDEN KAUPUNGIN LADUT · ${D.routes.length}</div>`+D.routes.map((r,i)=>[r,i]).sort((a,b)=>a[0].name.localeCompare(b[0].name,'fi')).map(([r,i])=>item('route',i,`<span class="st" style="background:${SCSS(r.s)};width:14px;height:14px"></span>`,r.name,(r.stxt||'Ei kuntotietoa').replace(/\s*\(.*$/,'')+(r.lit?' · valaistu':''),r.olen||km(r.len),sel&&sel.o===r)).join('')
+  +`<div class="grp">MUUT LADUT</div><div class="k" style="padding:0 16px;color:var(--mute);font-size:13px">Muut ladut -valinta näyttää harmaalla OpenStreetMapin ladut, jotka eivät ole Lahden latupalvelussa, esimerkiksi Hollolan puolen ladut Messilässä ja Tiirismaalla. Niistä ei ole kuntotietoa.</div>`}
+ else{h=`<div class="grp">LATUKONEET · TILANNE ${esc(D.snap)}</div>`+D.vehicles.map((v,i)=>[v,i]).filter(([v])=>v.kone).map(([v,i])=>item('veh',i,'<span class="sw" style="background:#ffd400;border:1.5px solid #14202b;border-radius:50%"></span>',v.name,v.type,vtime(v),sel&&sel.o===v)).join('');h+=item('cs',0,'<span class="sw" style="background:var(--cs);border-radius:50%"></span>','CustomSki','Suksikauppa ja suksihuolto · Vanha ravirata','',sel&&sel.kind==='cs');
+  for(const c of Object.keys(CATN)){const ps=D.pois.map((p,i)=>[p,i]).filter(([p])=>p.cat===c).sort((a,b)=>a[0].name.localeCompare(b[0].name,'fi'));if(!ps.length)continue;h+=`<div class="grp">${CATN[c].toUpperCase()} · ${ps.length}</div>`+ps.map(([q,i])=>item('poi',i,`<span class="sw c-${q.cat}" style="border-radius:50%"></span>`,q.name,q.sub,'',sel&&sel.o===q)).join('')}}
+ $('#list').innerHTML=h;
+ $('#list').onclick=e=>{const md=e.target.closest('[data-mode]');if(md){mode=md.dataset.mode;buildTrails();renderList();return}const ot=e.target.closest('[data-oth]');if(ot){showOther=!showOther;buildTrails();renderList();return}const l=e.target.closest('[data-lit]');if(l){litOnly=!litOnly;buildTrails();renderList();return}const d=e.target.closest('[data-d]');if(d){const v=+d.dataset.d;diffF.has(v)?diffF.delete(v):diffF.add(v);if(!diffF.size)diffF.add(v);buildTrails();renderList();return}
+  const b=e.target.closest('.it');if(!b)return;const k=b.dataset.k;select(k,k==='cs'?D.custom:k==='route'?D.routes[+b.dataset.i]:k==='veh'?D.vehicles[+b.dataset.i]:D.pois[+b.dataset.i],true)}}
+init().catch(err=>{prog.textContent='Lataus epäonnistui: '+err.message;console.error(err)});
+}
+</script>
+</body>
+</html>
