@@ -732,6 +732,7 @@ const App = () => {
 
               {/* Interactive Map */}
               <Route path="/levi-map" element={<LeviInteractiveMap />} />
+              <Route path="/3d" element={<Navigate to="/levi/3d-kartta" replace />} />
               <Route path="/levi/3d-kartta" element={<Levi3DMapPage lang="fi" />} />
               <Route path="/en/levi-3d-map" element={<Levi3DMapPage lang="en" />} />
 

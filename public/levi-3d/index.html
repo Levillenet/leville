@@ -50,7 +50,8 @@ h1 em{font-style:normal;color:var(--own)}
 .tabs button{border:0;background:none;border-radius:0;height:42px;flex:1;color:var(--mute);border-bottom:3px solid transparent;padding:0 4px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--own)}
 #card{border-bottom:1px solid var(--line);padding:12px 16px;display:none;position:relative}
-#card.on{display:block}
+#panel>*{flex-shrink:0}#panel>#list{flex:1 1 0;min-height:60px}
+#card.on{display:block;max-height:58%;overflow-y:auto}
 #card h2{font:700 24px/1.05 'Barlow Condensed',sans-serif;margin:0 30px 4px 0}
 #card .k{color:var(--mute);font-size:13px}
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:14px}
@@ -78,12 +79,18 @@ footer a{color:inherit}
 #hint{position:fixed;right:14px;bottom:14px;background:var(--panel);color:var(--mute);font-size:12.5px;padding:8px 12px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #compass{position:fixed;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18);border:0;cursor:pointer;display:grid;place-items:center}
 #compass svg{transition:none}
+.rt{padding:2px 16px 10px}#routeBtn{width:100%;height:40px;border-radius:10px;border:0;background:#ffb000;color:#14202b;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.02em;cursor:pointer}
+#card ol{list-style:none;margin:10px 0 0;padding:0;font-size:14px}#card ol li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px}#card ol li.now{background:#ffb000;color:#14202b}#card ol li.now small{color:#14202b}
+#card ol li .sw{flex:none}#card ol li b{display:block;font-weight:600}#card ol li small{color:var(--mute);font-size:12.5px}#card ol li .r{margin-left:auto;font-size:12.5px;white-space:nowrap}
+.ctl{display:flex;gap:8px;margin-top:10px}.ctl button{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 14px Barlow,sans-serif;cursor:pointer}.ctl button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#ffb000}
 header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px;min-width:44px;border-radius:17px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 13px Barlow,sans-serif;cursor:pointer}
 #ladut{position:fixed;right:68px;top:14px;height:44px;padding:0 14px;border-radius:22px;border:0;background:var(--panel);color:var(--ink);font:600 14px Barlow,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;display:flex;align-items:center;gap:8px}
 #ladut span{width:18px;height:5px;border-radius:3px;background:#c2189b;opacity:.35}
 #ladut[aria-pressed=true]{background:#c2189b;color:#fff}#ladut[aria-pressed=true] span{background:#fff;opacity:1}
 .lb.latu{background:#c2189b;color:#fff;font:600 12px/1 'Barlow Condensed',sans-serif;padding:3px 7px;border-radius:9px;border:1.5px solid #fff}
-.c-lapset{background:#f0a400}
+.c-lapset{background:#f0a400}.c-rinne{background:#d9541e}
+.lb.poi.kid.rinne span{background:#d9541e;color:#fff}
 .lb.poi.kid span{background:#f0a400;color:#14202b;padding:3px 7px;border-radius:9px;text-shadow:none;border:1.5px solid #fff;font:700 12px/1 'Barlow Condensed',sans-serif}
 @media(max-width:760px){
  #ladut{top:10px;right:64px}#compass{top:10px;right:10px}
@@ -107,6 +114,7 @@ header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px
  <button id="grab" aria-label="Suurenna tai pienennä paneeli"></button>
  <header><button id="lang" aria-label="Switch language">EN</button><h1>Levi <em>3D</em></h1><div class="sub">Pyöritä ja zoomaa tunturia. Napauta rinnettä, hissiä tai kohdetta.</div></header>
  <div class="sides" id="sides"></div>
+ <div class="rt" hidden><button id="routeBtn">▶ Reitti: Eturinteet → South</button></div>
  <div id="card"></div>
  <nav class="tabs" id="tabs"></nav>
  <div id="list"></div>
@@ -126,21 +134,22 @@ const SIDES=['Eturinteet','Pohjoisrinteet','Itärinteet','Etelärinteet','Länsi
 const SIDE_INFO={Eturinteet:'Kylän puoli, Zero Point ja eturinteiden hissit',Pohjoisrinteet:'Levi Six ja pohjoisen rinteet',Itärinteet:'Utsuvaaran ja Sammun suunta',Etelärinteet:'South ja Sunny Express, aurinkoinen puoli',Länsirinteet:'Levi West ja gondolin yläpää'};
 const WALK={'Levi Glacier':'alle 200 m','Zero Point -huoneistot':'alle 200 m','Bear Lodge / Karhupirtti':'300 m','Skistar Levi Centre':'750 m'};
 const SIDE_EN={Eturinteet:'Front',Pohjoisrinteet:'North',Itärinteet:'East',Etelärinteet:'South',Länsirinteet:'West'};
-const CATN={lapset:'Lapsille',ruoka:'Ravintolat ja kahvilat',kauppa:'Kaupat',vuokraamo:'Välinevuokraus',palvelu:'Muut palvelut',hotelli:'Hotellit'};
+const ALW=new Set(['lapset','rinne']);
+const CATN={rinne:'Rinneravintolat',lapset:'Lapsille',ruoka:'Ravintolat ja kahvilat',kauppa:'Kaupat',vuokraamo:'Välinevuokraus',palvelu:'Muut palvelut',hotelli:'Hotellit'};
 const m=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' km':Math.round(v/10)*10+' m';
 const prog=$('#prog');
 let EN=location.hash==='#en'||/[?&]lang=en\b/.test(location.search);
-const X={'Koko tunturi':'Whole fell','Majoitukset':'Stays','Rinteet':'Slopes','Hissit':'Lifts','Palvelut':'Services','Vihreä':'Green','Sininen':'Blue','Punainen':'Red','Musta':'Black','Eturinteeseen kävellen':'Walk to the front slope','Lähin kauppa':'Nearest grocery store','alle 200 m':'under 200 m','Puoli':'Side','Pituus':'Length','Pudotus':'Vertical drop','Lähin hissi':'Nearest lift','Valaistu':'Floodlit','Kyllä':'Yes','Kumparerinne':'Mogul slope','Nousu':'Vertical rise','Kapasiteetti':'Capacity','Paikkoja':'Seats','Matka-aika':'Ride time','Lämmitetty':'Heated','Tuulisuoja':'Bubble','Leville-majoitus':'Leville accommodation','Gondoli':'Gondola','Lähin rinne':'Nearest slope','Kauppa':'Grocery store','Aukiolo':'Opening hours','Lähin Leville-kohde':'Nearest Leville property','Verkkosivu →':'Website →','Hiihtolatu':'Cross-country trail','Katso ja varaa leville.netissä →':'View and book at leville.net →','Kartalla näkyy vain mallin alueelle osuva osa ladusta.':'Only the part of the trail inside the model area is shown.','Zero Point -huoneistot':'Zero Point apartments','Lasten ja aloittelijoiden alue · Etelärinteet / South':'Kids’ and beginners’ area · South slopes',
+const X={'Koko tunturi':'Whole fell','Majoitukset':'Stays','Rinteet':'Slopes','Hissit':'Lifts','Palvelut':'Services','Vihreä':'Green','Sininen':'Blue','Punainen':'Red','Musta':'Black','Eturinteeseen kävellen':'Walk to the front slope','Lähin kauppa':'Nearest grocery store','alle 200 m':'under 200 m','▶ Reitti: Eturinteet → South':'▶ Route: Front slopes → South','Reitti':'Route','Eturinteet → South':'Front slopes → South','Toista':'Play','Tauko':'Pause','Alusta':'Restart','Reitti on suuntaa antava. Tarkista hissien ja rinteiden aukiolo Levin sivuilta.':'The route is indicative. Check which lifts and slopes are open on Levi’s website.','Puoli':'Side','Pituus':'Length','Pudotus':'Vertical drop','Lähin hissi':'Nearest lift','Valaistu':'Floodlit','Kyllä':'Yes','Kumparerinne':'Mogul slope','Nousu':'Vertical rise','Kapasiteetti':'Capacity','Paikkoja':'Seats','Matka-aika':'Ride time','Lämmitetty':'Heated','Tuulisuoja':'Bubble','Leville-majoitus':'Leville accommodation','Gondoli':'Gondola','Lähin rinne':'Nearest slope','Kauppa':'Grocery store','Aukiolo':'Opening hours','Lähin Leville-kohde':'Nearest Leville property','Verkkosivu →':'Website →','Hiihtolatu':'Cross-country trail','Katso ja varaa leville.netissä →':'View and book at leville.net →','Kartalla näkyy vain mallin alueelle osuva osa ladusta.':'Only the part of the trail inside the model area is shown.','Zero Point -huoneistot':'Zero Point apartments','Lasten ja aloittelijoiden alue · Etelärinteet / South':'Kids’ and beginners’ area · South slopes',
 'Vihreä · erittäin helppo':'Green · very easy','Sininen · helppo':'Blue · easy','Punainen · vaativa':'Red · intermediate','Musta · erittäin vaativa':'Black · advanced',
 'Kylän puoli, Zero Point ja eturinteiden hissit':'Village side, Zero Point and the front slope lifts','Levi Six ja pohjoisen rinteet':'Levi Six and the north slopes','Utsuvaaran ja Sammun suunta':'Towards Utsuvaara and Sammu','South ja Sunny Express, aurinkoinen puoli':'South and Sunny Express, the sunny side','Levi West ja gondolin yläpää':'Levi West and the top of the gondola',
 'Ravintola':'Restaurant','Kahvila':'Café','Baari':'Bar','Pubi':'Pub','Pikaruoka':'Fast food','Yökerho':'Nightclub','Ruokakauppa':'Supermarket','Lähikauppa':'Convenience store','Alko':'Alko (state liquor store)','Urheilu- ja vuokraamo':'Sports shop & rental','Välinevuokraamo':'Ski rental','Moottorikelkkavuokraamo':'Snowmobile rental','Apteekki':'Pharmacy','Lääkäriasema':'Medical centre','Lääkäri':'Doctor','Info':'Tourist info','Kylpylä':'Spa','Tapahtumakeskus':'Event centre','Kappeli':'Chapel','Pankkiautomaatti':'ATM','Huoltoasema':'Petrol station','Kuntosali':'Gym','Hotelli':'Hotel',
-'RAVINTOLAT JA KAHVILAT':'RESTAURANTS AND CAFÉS','KAUPAT':'SHOPS','VÄLINEVUOKRAUS':'SKI RENTAL','MUUT PALVELUT':'OTHER SERVICES','HOTELLIT':'HOTELS','LAPSILLE':'FOR KIDS','Mattohissi':'Magic carpet'};
+'Rinneravintola':'Slope restaurant','RINNERAVINTOLAT':'SLOPE RESTAURANTS','RAVINTOLAT JA KAHVILAT':'RESTAURANTS AND CAFÉS','KAUPAT':'SHOPS','VÄLINEVUOKRAUS':'SKI RENTAL','MUUT PALVELUT':'OTHER SERVICES','HOTELLIT':'HOTELS','LAPSILLE':'FOR KIDS','Mattohissi':'Magic carpet'};
 const RX=[[/Eturinteet · Front|Eturinteet/g,'Front slopes'],[/Pohjoisrinteet · North|Pohjoisrinteet/g,'North slopes'],[/Itärinteet · East|Itärinteet/g,'East slopes'],[/Etelärinteet · South|Etelärinteet/g,'South slopes'],[/Länsirinteet · West|Länsirinteet/g,'West slopes'],[/ETURINTEET/g,'FRONT SLOPES'],[/POHJOISRINTEET/g,'NORTH SLOPES'],[/ITÄRINTEET/g,'EAST SLOPES'],[/ETELÄRINTEET/g,'SOUTH SLOPES'],[/LÄNSIRINTEET/g,'WEST SLOPES'],
 [/^Rinnenumero /,'Slope number '],[/^Rinne /,'Slope '],[/^1 huoneistoa/,'1 apartment'],[/(\d+) huoneistoa/,'$1 apartments'],[/rinteeseen alle /,'to slope under '],[/rinteeseen /,'to slope '],[/ hlö\/h/,' people/h'],[/ hlö/,' guests'],[/Hirsihuvila/,'Log villa'],[/(\d),(\d) km/g,'$1.$2 km'],[/^Tuolihissi/,'Chairlift'],[/^Ankkurihissi/,'T-bar'],[/^Sompahissi/,'Platter lift'],[/^Gondoli( ·|$)/,'Gondola$1'],[/LEVILLEN MAJOITUKSET · (\d+) KOHDETTA/,'LEVILLE ACCOMMODATION · $1 UNITS'],[/ \(sauna\)/,' (sauna)']];
 const tx=s=>{if(!EN)return s;const k=s.trim();if(!k)return s;if(X[k])return s.replace(k,X[k]);for(const[r,v]of RX)s=s.replace(r,v);for(const u in X)if(u===u.toUpperCase()&&s.includes(u+' ·'))s=s.replace(u,X[u]);return s};
 function trDom(el){if(!EN||!el)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=tx(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}
 const ST={'.sub':['Pyöritä ja zoomaa tunturia. Napauta rinnettä, hissiä tai kohdetta.','Rotate and zoom the fell. Tap a slope, a lift or a place.'],'#hint':['Vedä: pyöritä · Oikea painike / kaksi sormea: siirrä · Rulla: zoomaa','Drag: rotate · Right button / two fingers: pan · Wheel: zoom'],'#ladut':['<span></span>Hiihtoladut','<span></span>Ski trails'],'footer':[null,'Slopes, lifts and services © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · elevation model Mapzen Terrain Tiles · heights exaggerated 1.5×<br><b>This is not the official Levi piste map.</b> It is meant to illustrate where places and accommodation are located in Levi.']};
-function applyLang(){document.documentElement.lang=EN?'en':'fi';for(const k in ST){const e=$(k);if(ST[k][0]===null)ST[k][0]=e.innerHTML;e.innerHTML=ST[k][EN?1:0]}$('#lang').textContent=EN?'FI':'EN';$('#compass').setAttribute('aria-label',EN?'Face north':'Kohdista pohjoiseen');
+function applyLang(){document.documentElement.lang=EN?'en':'fi';$('#routeBtn').textContent='▶ Reitti: Eturinteet → South';trDom($('.rt'));for(const k in ST){const e=$(k);if(ST[k][0]===null)ST[k][0]=e.innerHTML;e.innerHTML=ST[k][EN?1:0]}$('#lang').textContent=EN?'FI':'EN';$('#compass').setAttribute('aria-label',EN?'Face north':'Kohdista pohjoiseen');
  if(!D)return;D.own.forEach(o=>{if(o.lab){o.lab.e.querySelector('b').textContent=tx(o.name);o.lab.bw=0}});buildSides();renderTabs();renderList();if(sel)select(sel.kind,sel.o,false);dirty=true}
 let D,hgt,F,cx,cy,hb,scene,cam,ren,ctl,labels=[],sel=null,selMesh=null,tab='own',sideF=null,diffF=new Set([0,1,2,3]),dirty=true;
 
@@ -194,6 +203,7 @@ async function init(){
  D.lifts.forEach(L=>{const up=L.kind==='magic_carpet'?1:(L.kind==='t-bar'||L.kind==='platter'?7:14);const pts=[];for(let s=0;s<L.g.length-1;s++){const[a,b3]=[L.g[s],L.g[s+1]];const len=Math.hypot(b3[0]-a[0],b3[1]-a[1]),st2=Math.max(1,Math.round(len/40));for(let t=0;t<st2;t++){const f=t/st2;pts.push(W3(a[0]+(b3[0]-a[0])*f,a[1]+(b3[1]-a[1])*f,up))}}pts.push(W3(...L.g.at(-1),up));
   L.pts=pts;const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),L.kind==='gondola'?4:3,5),cab);tube.userData={t:'lift',o:L};scene.add(tube);L.mesh=tube;
   [pts[0],pts.at(-1)].forEach(p=>{const s=new THREE.Mesh(new THREE.BoxGeometry(22,16,22),cab);s.position.copy(p).y-=up-8;scene.add(s)})});
+ buildCars();
  // camera
  ren.setClearColor(0,0);
  ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.38;ctl.minDistance=120;ctl.maxDistance=14000;ctl.screenSpacePanning=false;
@@ -212,8 +222,8 @@ function buildLabels(){
  D.own.forEach(o=>addLabel('own',`<b>${esc(o.name)}</b><i></i><u></u>`,'own',W3(o.x,o.y,16),o,100));
  D.lifts.forEach(L=>{if(L.kind==='magic_carpet')return;const p=L.pts[Math.floor(L.pts.length*0.55)].clone();p.y+=6;addLabel('lift',esc((L.ref&&!L.name.includes(L.ref)?L.ref+' · ':'')+L.name),'lift',p,L,60)});
  D.pistes.forEach(P=>{let best=P.segs[0];P.segs.forEach(s=>{if(s.length>best.length)best=s});const q=best[Math.floor(best.length/2)];if(!P.ref&&!P.name)return;addLabel('piste',esc(P.name||P.ref),'pst d'+P.diff,W3(q[0],q[1],5),P,P.name?55:40)});
- const ic={lapset:'L',ruoka:'R',kauppa:'K',vuokraamo:'V',palvelu:'i',hotelli:'H'};
- D.pois.forEach(q=>addLabel('poi',`<s class="c-${q.cat}">${ic[q.cat]}</s><span>${esc(q.name)}</span>`,'poi'+(q.cat==='lapset'?' kid':''),W3(q.x,q.y,2),q,q.cat==='lapset'?58:q.cat==='kauppa'?35:25));
+ const ic={rinne:'R',lapset:'L',ruoka:'R',kauppa:'K',vuokraamo:'V',palvelu:'i',hotelli:'H'};
+ D.pois.forEach(q=>addLabel('poi',`<s class="c-${q.cat}">${ic[q.cat]}</s><span>${esc(q.name)}</span>`,'poi'+(q.cat==='lapset'?' kid':q.cat==='rinne'?' kid rinne':''),W3(q.x,q.y,2),q,ALW.has(q.cat)?58:q.cat==='kauppa'?35:25));
  D.trails.forEach(t=>addLabel('latu',esc(t.name),'latu',W3(t.x,t.y,6),t,50));
  labels.sort((a,b)=>b.pri-a.pri);
 }
@@ -225,7 +235,7 @@ function placeLabels(){
   let show=true;const o=L.o;
   if(L.kind==='piste'){show=(sideF?o.side===sideF:dist<4200)&&diffF.has(Math.min(3,o.diff))||sel&&sel.o===o}
   if(L.kind==='latu')show=ladutOn;
-  if(L.kind==='poi'&&o.cat==='lapset')show=true;else if(L.kind==='poi'){show=dist<3200||(tab==='poi')||sel&&sel.o===o}
+  if(L.kind==='poi'&&ALW.has(o.cat))show=true;else if(L.kind==='poi'){show=dist<3200||(tab==='poi')||sel&&sel.o===o}
   if(L.kind==='lift'&&sideF&&o.side!==sideF&&!(sel&&sel.o===o))show=dist<2500;
   if(show){v3.copy(L.p).project(cam);if(v3.z>1||v3.x<-1.1||v3.x>1.1||v3.y<-1.1||v3.y>1.1)show=false}
   if(!show){L.e.classList.add('off');continue}
@@ -233,7 +243,7 @@ function placeLabels(){
   L.e.classList.remove('off');
   const bw=L.bw||(L.bw=L.e.offsetWidth||60),bh=L.bh||(L.bh=L.e.offsetHeight||18);
   let bx=x-bw/2,by=L.kind==='own'?y-bh:y-bh/2;
-  const isSel=sel&&sel.o===o||o.cat==='lapset';
+  const isSel=sel&&sel.o===o||ALW.has(o.cat);
   if(L.kind==='own'&&!isSel){const hit=boxes.some(b=>bx<b[2]&&bx+bw>b[0]&&by<b[3]&&by+bh>b[1]);L.e.classList.toggle('small',hit);if(hit){by=y-6;bx=x-6}}
   if(L.kind!=='own'&&!isSel){
    const hit=boxes.some(b=>bx<b[2]&&bx+bw>b[0]&&by<b[3]&&by+bh>b[1]);
@@ -245,6 +255,44 @@ function placeLabels(){
 }
 
 // ---------- camera moves ----------
+let RT=null;
+function buildRoute(R){const P=[],leg=[],col=[],cum=[0];const LC=[1,.69,0];
+ R.legs.forEach((g,li)=>{const up=g.kind==='lift'?18:8;const c=g.kind==='lift'?LC:g.kind==='link'?[1,1,1]:[[.18,.65,.32],[.13,.43,.88],[.87,.19,.19],[.1,.1,.12],[.1,.1,.12]][g.diff];for(const v of drape(g.pts,up)){if(P.length){const d=v.distanceTo(P[P.length-1]);if(d<.5)continue;cum.push(cum[cum.length-1]+d)}P.push(v);leg.push(li);col.push(c)}});
+ const pos=[],cl=[],idx=[],w=9;for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=-(b.z-a.z),nz=b.x-a.x;const n=Math.hypot(nx,nz)||1;nx*=w/n;nz*=w/n;const p=P[i];pos.push(p.x+nx,p.y,p.z+nz,p.x-nx,p.y,p.z-nz);cl.push(...col[i],...col[i]);if(i){const k=i*2;idx.push(k-2,k-1,k,k,k-1,k+1)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.setIndex(idx);
+ const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,depthTest:false}));mesh.renderOrder=6;
+ const halo=new THREE.Mesh(g.clone(),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthTest:false,transparent:true,opacity:.0}));
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(16,20,14),new THREE.MeshBasicMaterial({color:0xffb000,depthTest:false}));dot.renderOrder=7;
+ const ring=new THREE.Mesh(new THREE.SphereGeometry(21,20,14),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));ring.renderOrder=6;dot.add(ring);ring.position.set(0,0,0);ring.material.side=THREE.BackSide;
+ scene.add(mesh);scene.add(dot);return{R,P,leg,cum,mesh,dot,s:0,i:0,playing:false,cur:-1,dir:new THREE.Vector3(),last:0}}
+function stopRoute(){if(!RT)return;scene.remove(RT.mesh);scene.remove(RT.dot);RT=null;dirty=true}
+function routeCard(){const R=RT.R;const steps=R.legs.map((g,i)=>[g,i]).filter(([g])=>g.kind==='lift'||g.kind==='piste'&&g.len>=150);
+ $('#card').innerHTML='<button id="x" aria-label="Sulje">×</button>'+`<div class="k">Reitti</div><h2>${esc(R.name)}</h2><div class="ctl"><button class="pri" id="rp">Tauko</button><button id="rr">Alusta</button></div><div class="bar"><i></i></div><ol>${steps.map(([g,i],n)=>`<li data-l="${i}">${g.kind==='lift'?'<span class="sw lift"></span>':`<span class="sw d${g.diff}"></span>`}<span><b>${n+1}. ${esc(g.name)}</b><small>${g.kind==='lift'?esc(g.type)+' ↑':esc(DIFF[g.diff])+' ↓'}</small></span><span class="r">${m(g.len)}</span></li>`).join('')}</ol><div class="k" style="margin-top:8px">Reitti on suuntaa antava. Tarkista hissien ja rinteiden aukiolo Levin sivuilta.</div>`;
+ trDom($('#card'));$('#card').classList.add('on');$('#x').onclick=clearSel;$('#rp').onclick=()=>{if(RT.s>=RT.cum.at(-1))RT.s=0,RT.i=0;RT.playing=!RT.playing;RT.last=0;rbtn()};$('#rr').onclick=()=>{RT.s=0;RT.i=0;RT.playing=true;RT.last=0;RT.snap=true;rbtn()};
+ $('#card ol').onclick=e=>{const li=e.target.closest('li');if(!li)return;const k=RT.leg.indexOf(+li.dataset.l);RT.i=k;RT.s=RT.cum[k];RT.snap=true;RT.last=0;stepRoute(0);dirty=true}}
+function rbtn(){const b=$('#rp');if(b){b.textContent=RT.playing?'Tauko':'Toista';trDom(b)}}
+function showRoute(){clearSel();RT=buildRoute(D.routes[0]);routeCard();RT.playing=true;RT.snap=true;if(innerWidth<=760&&$('#panel').classList.contains('min')){$('#panel').classList.remove('min');setTimeout(resize,30)}$('#panel').scrollTop=0}
+function stepRoute(dt){const T=RT.cum.at(-1);RT.s=Math.min(T,RT.s+dt*T/34);while(RT.i<RT.P.length-1&&RT.cum[RT.i+1]<=RT.s)RT.i++;const i=RT.i,P=RT.P,j=Math.min(P.length-1,i+1),f=j>i?(RT.s-RT.cum[i])/(RT.cum[j]-RT.cum[i]||1):0;const p=P[i].clone().lerp(P[j],Math.min(1,Math.max(0,f)));
+ RT.mesh.geometry.setDrawRange(0,i*6);RT.dot.position.copy(p);
+ const a=P[Math.max(0,i-12)],b=P[Math.min(P.length-1,i+40)];const d=new THREE.Vector3(b.x-a.x,0,b.z-a.z);if(d.lengthSq()>1){d.normalize();RT.snap?RT.dir.copy(d):RT.dir.lerp(d,.025).normalize()}
+ const k=innerWidth<=760?1.5:1,want=new THREE.Vector3(p.x-RT.dir.x*1250*k,p.y+820*k,p.z-RT.dir.z*1250*k);
+ if(RT.snap){ctl.target.copy(p);cam.position.copy(want);RT.snap=false}else{ctl.target.lerp(p,.08);cam.position.lerp(want,.035)}
+ const L=RT.leg[i];if(L!==RT.cur){RT.cur=L;let on=null;document.querySelectorAll('#card ol li').forEach(e=>{const m2=+e.dataset.l<=L;e.classList.remove('now');if(m2)on=e});if(on){on.classList.add('now');const c=$('#card');if(on.offsetTop+on.offsetHeight>c.scrollTop+c.clientHeight)c.scrollTop=on.offsetTop-90;else if(on.offsetTop<c.scrollTop+60)c.scrollTop=Math.max(0,on.offsetTop-150)}}
+ const bar=$('#card .bar i');if(bar)bar.style.width=(RT.s/T*100).toFixed(1)+'%';
+ if(RT.s>=T){RT.playing=false;rbtn()}dirty=true}
+let CARS=[];
+function boxes(list){const pos=[],col=[],idx=[];for(const[sx,sy,sz,px,py,pz,c]of list){const g=new THREE.BoxGeometry(sx,sy,sz),a=g.attributes.position,b=pos.length/3;for(let i=0;i<a.count;i++){pos.push(a.getX(i)+px,a.getY(i)+py,a.getZ(i)+pz);col.push(c[0],c[1],c[2])}for(const i of g.index.array)idx.push(i+b)}const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));o.setIndex(idx);o.computeVertexNormals();return o}
+function buildCars(){const K=[.13,.16,.2],S=[.86,.2,.18],W=[.95,.96,.98],G=[.35,.5,.62];
+ // local axes: x across the line, z along it, y up; origin on the cable
+ const chair=boxes([[.8,9,.8,0,-4.5,0,K],[12,.8,.8,0,-9,0,K],[12,1.2,4,0,-13,.6,S],[12,5,.9,0,-10.8,-1.4,S],[12,.6,.6,0,-12,3.4,K]]);
+ const gond=boxes([[.9,5,.9,0,-2.5,0,K],[8.5,1.2,9.5,0,-5.4,0,W],[8.5,5,9.5,0,-8.5,0,G],[8.5,4,9.5,0,-13,0,W]]);
+ const mat=new THREE.MeshLambertMaterial({vertexColors:true});
+ D.lifts.forEach(L=>{const g=L.kind==='chair_lift'?chair:L.kind==='gondola'?gond:null;if(!g)return;const P=L.pts,cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+P[i].distanceTo(P[i-1]));const len=cum.at(-1),gap=L.kind==='gondola'?95:62,n=Math.max(2,Math.floor(len/gap));
+  const im=new THREE.InstancedMesh(g,mat,n*2);im.frustumCulled=false;scene.add(im);CARS.push({im,P,cum,len,n,gap:len/n,sp:L.kind==='gondola'?9:7})});
+ moveCars(0)}
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(1.8,1.8,1.8),_y=new THREE.Vector3(0,1,0);
+function moveCars(t){for(const C of CARS){for(let k=0;k<C.n*2;k++){const down=k>=C.n;let s=((k%C.n)*C.gap+t*C.sp)%C.len;if(down)s=C.len-s;let i=1;while(i<C.cum.length-1&&C.cum[i]<s)i++;const a=C.P[i-1],b=C.P[i],f=(s-C.cum[i-1])/((C.cum[i]-C.cum[i-1])||1);_p.lerpVectors(a,b,f);const dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz)||1,off=down?-11:11;_p.x+=-dz/n*off;_p.z+=dx/n*off;_q.setFromAxisAngle(_y,Math.atan2(dx,dz)+(down?Math.PI:0));_m.compose(_p,_q,_s);C.im.setMatrixAt(k,_m)}C.im.instanceMatrix.needsUpdate=true}}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let fly=null,ladutOn=false,ladutMesh=null;
 function buildLadut(){const pos=[],idx=[];const w=3;for(const l of D.ladut){const pts=drape(l.g,3.5);let base=pos.length/3;for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let nx=-(b.z-a.z),nz=b.x-a.x;const n=Math.hypot(nx,nz)||1;nx*=w/n;nz*=w/n;const p=pts[i];pos.push(p.x+nx,p.y,p.z+nz,p.x-nx,p.y,p.z-nz);if(i){const k=base+i*2;idx.push(k-2,k-1,k,k,k-1,k+1)}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);ladutMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xc2189b,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));ladutMesh.renderOrder=3;scene.add(ladutMesh)}
@@ -262,7 +310,9 @@ function flySide(side,instant){
 function flyPoint(x,y,d=1300){const T=W3(x,y);const off=cam.position.clone().sub(ctl.target);off.y=0;off.setLength(d*0.8);flyTo(T,T.clone().add(off).setY(T.y+d*0.75))}
 function loop(){requestAnimationFrame(loop);
  if(fly){let f=Math.min(1,(performance.now()-fly.t0)/fly.ms);const e=f<.5?4*f*f*f:1-(-2*f+2)**3/2;ctl.target.lerpVectors(fly.fT,fly.tT,e);cam.position.lerpVectors(fly.fP,fly.tP,e);dirty=true;if(f>=1)fly=null}
+ if(RT&&RT.playing){const now=performance.now(),dt=RT.last?Math.min(.1,(now-RT.last)/1000):0;RT.last=now;fly=null;stepRoute(dt)}
  ctl.update();
+ if(!still&&CARS.length){moveCars(performance.now()/1000);if(!dirty)ren.render(scene,cam)}
  if(dirty){ren.render(scene,cam);placeLabels();const a=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z);$('#compass svg').style.transform=`rotate(${a}rad)`;dirty=false}
 }
 
@@ -276,13 +326,14 @@ function nearest(x,y){let best=null,bd=1e9;const tol=Math.max(25,cam.position.di
  D.pistes.forEach(P=>P.segs.forEach(s=>{for(let i=0;i<s.length-1;i++){const d=segD(x,y,s[i],s[i+1]);if(d<bd){bd=d;best=['piste',P]}}}));
  return bd<tol?best:null}
 addEventListener('DOMContentLoaded',()=>{});
-document.addEventListener('pointerdown',e=>{if(e.target===ren?.domElement)down=[e.clientX,e.clientY]});
+document.addEventListener('pointerdown',e=>{if(e.target===ren?.domElement){down=[e.clientX,e.clientY];if(RT&&RT.playing){RT.playing=false;rbtn()}}});
 document.addEventListener('pointerup',e=>{if(!down||e.target!==ren.domElement)return;const mv=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(mv>6)return;const p=groundHit(e);if(!p)return;const n=nearest(...p);if(n)select(n[0],n[1],false);else clearSel()});
 
 // ---------- selection ----------
-function clearSel(){if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');sel=null;if(selMesh){scene.remove(selMesh);selMesh=null}$('#card').classList.remove('on');renderList();dirty=true}
+function clearSel(){stopRoute();if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');sel=null;if(selMesh){scene.remove(selMesh);selMesh=null}$('#card').classList.remove('on');renderList();dirty=true}
 function drape(s,up){const pts=[];for(let i=0;i<s.length-1;i++){const a=s[i],b=s[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(len/12));for(let t=0;t<n;t++)pts.push(W3(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n,up))}pts.push(W3(...s.at(-1),up));return pts}
 function select(kind,o,fly){
+ stopRoute();
  if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');if(selMesh){scene.remove(selMesh);selMesh=null}
  sel={kind,o};if(o.lab)o.lab.e.classList.add('sel');
  let cxp,cyp,html='';
@@ -318,6 +369,7 @@ function buildUI(){
  renderTabs();renderList();
  $('#compass').onclick=()=>{const T=ctl.target.clone(),d=cam.position.distanceTo(T),h=cam.position.y-T.y,r=Math.sqrt(Math.max(0,d*d-h*h));flyTo(T,new THREE.Vector3(T.x,cam.position.y,T.z+r),700)};
  $('#ladut').onclick=toggleLadut;
+ $('#routeBtn').onclick=showRoute;
  $('#lang').onclick=()=>{EN=!EN;try{history.replaceState(null,'',EN?'#en':'#fi')}catch(e){}applyLang()};
  $('#grab').onclick=()=>{$('#panel').classList.toggle('min');setTimeout(resize,30)};
 }
