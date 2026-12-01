@@ -48,6 +48,8 @@ const Levi3DMap = ({ lang = "fi" }: Levi3DMapPageProps) => {
       staysText:
         "Kaikki majoituksemme ovat Levin keskustassa. Levi Glacier ja Hiihtäjänkujan huoneistot ovat alle 200 metrin kävelymatkan päässä eturinteestä, Karhupirtti noin 300 metrin ja Skistar-huoneistot noin 750 metrin päässä.",
       bookingLink: "Katso vapaat majoitukset ja varaa suoraan",
+      fellCameraLink: "Tunturissa? Katso puhelimen kameralla, mitä tuntureita näet",
+      fellCameraHref: "/tunturit",
       readNextTitle: "Lue myös",
       readNext: [
         { title: "Majoitukset", desc: "Huoneistot ja mökit Levin keskustassa", href: "/majoitukset" },
@@ -81,6 +83,8 @@ const Levi3DMap = ({ lang = "fi" }: Levi3DMapPageProps) => {
       staysText:
         "All our accommodation is in Levi centre. Levi Glacier and the Hiihtäjänkuja apartments are under 200 m on foot from the front slope, Bear Lodge Karhupirtti about 300 m and the Skistar apartments about 750 m.",
       bookingLink: "Check availability and book direct",
+      fellCameraLink: "On the fell? Use your phone camera to see which fells are in view",
+      fellCameraHref: "/en/fells",
       readNextTitle: "Read next",
       readNext: [
         { title: "Accommodations", desc: "Apartments and cabins in Levi centre", href: "/en/accommodations" },
@@ -148,6 +152,14 @@ const Levi3DMap = ({ lang = "fi" }: Levi3DMapPageProps) => {
 
             <section className="mb-12">
               <Levi3DMapEmbed lang={lang} />
+              <p className="mt-4">
+                <a
+                  href={t.fellCameraHref}
+                  className="text-primary underline underline-offset-4 font-medium hover:text-primary/80"
+                >
+                  {t.fellCameraLink}
+                </a>
+              </p>
             </section>
 
             <section className="mb-12">

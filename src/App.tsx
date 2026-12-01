@@ -188,6 +188,14 @@ const seoComponentMap: Record<string, React.ComponentType<{ lang?: string }>> = 
 
 const queryClient = new QueryClient();
 
+const StaticPageRedirect = ({ to }: { to: string }) => {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+
+  return null;
+};
+
 interface SeoPageRoute {
   path: string;
   component_name: string;
@@ -735,6 +743,10 @@ const App = () => {
               <Route path="/3d" element={<Navigate to="/levi/3d-kartta" replace />} />
               <Route path="/levi/3d-kartta" element={<Levi3DMapPage lang="fi" />} />
               <Route path="/en/levi-3d-map" element={<Levi3DMapPage lang="en" />} />
+
+              {/* Short links to the standalone fell camera tool */}
+              <Route path="/tunturit" element={<StaticPageRedirect to="/tunturi-ar/index.html?lang=fi" />} />
+              <Route path="/en/fells" element={<StaticPageRedirect to="/tunturi-ar/index.html?lang=en" />} />
 
               {/* ===== 200-ALIAS STATIC ROUTES (Northern Lights cluster) ===== */}
               {/* BestTimeNorthernLightsLevi - DE/SV/ES/FR/NL */}

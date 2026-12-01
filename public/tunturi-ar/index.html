@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Tunturit – Leville</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e161d;color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#sky{position:fixed;inset:0;background:linear-gradient(#27496b,#9cc0dd 55%,#e9f1f7 56%,#cfdbe5)}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;z-index:3}
+#top{top:0;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(rgba(0,0,0,.55),transparent)}
+#bot{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6));flex-wrap:wrap}
+#top b{font-size:18px}#stat{margin-left:auto;font-size:13px;text-align:right;opacity:.92;font-variant-numeric:tabular-nums}
+button{font:600 14px system-ui,sans-serif;color:#fff;background:rgba(20,32,43,.78);border:1px solid rgba(255,255,255,.35);border-radius:22px;height:44px;padding:0 14px}
+button.on{background:#d7262e;border-color:#d7262e}
+#note{position:fixed;left:12px;right:12px;top:calc(58px + env(safe-area-inset-top));z-index:3;background:rgba(20,32,43,.85);border-radius:10px;padding:8px 12px;font-size:13.5px;display:none}
+#start{position:fixed;inset:0;z-index:10;background:#0e161d;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px max(24px,8vw);overflow:auto}
+#start h1{font-size:30px;line-height:1.1;margin:0}#start p{margin:0;color:#c9d6e0;max-width:34em}
+#start button{height:52px;font-size:16px;max-width:340px}#start .pri{background:#d7262e;border-color:#d7262e}
+#start small{color:#8fa2b1;max-width:36em}
+#adj{font-size:13px;opacity:.9;margin-left:auto}
+a{color:#fff}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<video id="v" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+<div class="bar" id="top"><b data-t="title">Tunturit</b><span id="stat"></span></div>
+<div id="note"></div>
+<div class="bar" id="bot">
+ <button id="hid" data-t="hid">Näytä piilossa olevat</button>
+ <button id="rst" data-t="rst">Nollaa säätö</button>
+ <span id="adj"></span>
+</div>
+<div id="start">
+ <h1 data-t="h1">Mitä tuntureita näet?</h1>
+ <p data-t="p1">Osoita puhelimen kameralla maisemaan, niin näet tunturien nimet, etäisyydet ja korkeudet. Toimii parhaiten Levin rinteillä ja huipulla kirkkaalla säällä.</p>
+ <button class="pri" id="go" data-t="go">Käynnistä kamera</button>
+ <button id="nocam" data-t="nocam">Kokeile ilman kameraa</button>
+ <small data-t="sm">Selain kysyy luvan kameraan, sijaintiin ja liikeantureihin. Kuvaa tai sijaintia ei tallenneta eikä lähetetä minnekään. Kompassi voi heittää muutaman asteen: vedä kuvaa sivusuunnassa, niin nimet siirtyvät kohdalleen. Tunturien näkyvyys on laskettu korkeusmallista ja on suuntaa antava.</small>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const EN=/[?&]lang=en\b/.test(location.search)||(!/[?&]lang=fi\b/.test(location.search)&&!/^fi/i.test(navigator.language||'fi'));
+const T={title:'Fells',h1:'Which fells can you see?',p1:'Point your phone camera at the view to see the names, distances and heights of the fells. Works best on the slopes and summit of Levi in clear weather.',go:'Start camera',nocam:'Try without camera',hid:'Show hidden ones',rst:'Reset adjustment',sm:'Your browser will ask for access to the camera, location and motion sensors. No image or location is stored or sent anywhere. The compass can be a few degrees off: drag the view sideways to line the names up. Visibility is calculated from an elevation model and is indicative.'};
+if(EN){document.documentElement.lang='en';document.title='Fells – Leville';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t])}
+const L=(fi,en)=>EN?en:fi;
+const DECL=11,RE=6371000,KREF=.13;
+const cv=$('#c'),g=cv.getContext('2d'),vid=$('#v');
+let D,far,near,W=0,H=0,dpr=1;
+let pos=null,demo=false,acc=0,list=[],showHid=false;
+let sensor=false,cam=false,B=null,mH=300,mP=3,off=0,fov=65;
+try{off=+localStorage.getItem('tunt_off')||0}catch(e){}
+
+function hAt(G,x,y){const c=(x+G.half)/G.step,r=(G.half-y)/G.step;if(c<0||r<0||c>G.n-1.001||r>G.n-1.001)return null;const c0=c|0,r0=r|0,fc=c-c0,fr=r-r0,a=G.a,i=r0*G.n+c0;return 4*(a[i]*(1-fc)*(1-fr)+a[i+1]*fc*(1-fr)+a[i+G.n]*(1-fc)*fr+a[i+G.n+1]*fc*fr)}
+const terr=(x,y)=>{const n=hAt(near,x,y);return n!==null?n:(hAt(far,x,y)||0)};
+function compute(){
+ const vh=terr(pos.x,pos.y)+2;list=[];
+ for(const p of D.peaks){const dx=p.x-pos.x,dy=p.y-pos.y,d=Math.hypot(dx,dy);if(d<1500)continue;
+  const drop=d*d/(2*RE)*(1-KREF),up=p.h-vh-drop,tanA=up/d;let vis=true;const end=d-Math.max(700,d*.03);
+  for(let s=90;s<end;s+=(s<6500?35:250)){const x=pos.x+dx*s/d,y=pos.y+dy*s/d,t=terr(x,y);if((t-vh-s*s/(2*RE)*(1-KREF))/s>tanA+.0006){vis=false;break}}
+  const n=Math.hypot(d,up);list.push({p,d,vis,w:[dx/n,dy/n,up/n],brg:(Math.atan2(dx,dy)*180/Math.PI+360)%360})}
+ list.sort((a,b)=>(a.p.g?0:1)-(b.p.g?0:1)||b.p.e-a.p.e)}
+
+// ---- orientation ----
+function basisFromAngles(alpha,beta,gamma){const r=Math.PI/180,a=alpha*r,b=beta*r,c=gamma*r,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(c),sG=Math.sin(c);
+ let R=[cA*cG-sA*sB*sG,cG*sA+cA*sB*sG,-cB*sG],U=[-cB*sA,cA*cB,sB],Z=[cG*sA*sB+cA*sG,sA*sG-cA*cG*sB,cB*cG];
+ const so=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*r;if(so){const cs=Math.cos(so),sn=Math.sin(so);const R2=R.map((v,i)=>v*cs+U[i]*sn),U2=U.map((v,i)=>-R[i]*sn+v*cs);R=R2;U=U2}
+ return{r:R,u:U,f:Z.map(v=>-v)}}
+function basisManual(){const r=Math.PI/180,h=mH*r,p=mP*r,f=[Math.sin(h)*Math.cos(p),Math.cos(h)*Math.cos(p),Math.sin(p)],rt=[Math.cos(h),-Math.sin(h),0],u=[rt[1]*f[2]-rt[2]*f[1],rt[2]*f[0]-rt[0]*f[2],rt[0]*f[1]-rt[1]*f[0]];return{r:rt,u,f}}
+let raw=null,gotAbs=false;
+function onOri(e){let alpha=e.alpha;if(e.webkitCompassHeading!=null)alpha=360-e.webkitCompassHeading;else if(e.type==='deviceorientation'&&gotAbs)return;else if(e.type==='deviceorientationabsolute')gotAbs=true;else if(!e.absolute&&e.webkitCompassHeading==null)return;
+ if(alpha==null||e.beta==null)return;raw={a:alpha,b:e.beta,c:e.gamma||0};sensor=true}
+function curBasis(){if(!sensor||!raw)return basisManual();const t=basisFromAngles(raw.a-DECL-off,raw.b,raw.c);if(!B)B=t;else for(const k of['r','u','f'])for(let i=0;i<3;i++)B[k][i]+=(t[k][i]-B[k][i])*.18;return B}
+
+// ---- drawing ----
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
+const COL={Pallas:'#1f6fd0',Ylläs:'#0d8f6f',Ounastunturi:'#7a4fd6',Olos:'#c2189b','':'#14202b'};
+const DIRS=EN?['N','NE','E','SE','S','SW','W','NW']:['P','KO','I','KA','E','LO','L','LU'];
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function frame(){requestAnimationFrame(frame);if(!D||!pos)return;
+ const b=curBasis();let F;if(cam&&vid.videoWidth){const s=Math.max(W/vid.videoWidth,H/vid.videoHeight);F=Math.max(vid.videoWidth,vid.videoHeight)*s/2/Math.tan(fov/2*Math.PI/180)}else F=Math.max(W,H)/2/Math.tan(fov/2*Math.PI/180);
+ g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const dot=(a,v)=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2];
+ const head=(Math.atan2(b.f[0],b.f[1])*180/Math.PI+360)%360,pitch=Math.asin(Math.max(-1,Math.min(1,b.f[2])))*180/Math.PI;
+ // horizon line
+ {const pts=[];for(let k=-60;k<=60;k+=10){const hh=(head+k)*Math.PI/180,w=[Math.sin(hh),Math.cos(hh),0],z=dot(w,b.f);if(z>.05)pts.push([W/2+F*dot(w,b.r)/z,H/2-F*dot(w,b.u)/z])}
+  if(pts.length>1){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.setLineDash([6,6]);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([])}}
+ const boxes=[];let shown=0;
+ for(const it of list){if(shown>=6)break;if(!it.vis&&!showHid)continue;const z=dot(it.w,b.f);if(z<.2)continue;const x=W/2+F*dot(it.w,b.r)/z,y=H/2-F*dot(it.w,b.u)/z;if(x<-40||x>W+40||y<70||y>H-70)continue;
+  const t1=it.p.n+(it.p.g&&it.p.g!==it.p.n?' · '+it.p.g:''),t2=Math.round(it.d/1000)+' km · '+(it.p.a?L('n. ','~'):'')+it.p.e+' m'+(it.vis?'':L(' · maaston takana',' · behind terrain'));
+  g.font='700 15px system-ui,sans-serif';const w1=g.measureText(t1).width;g.font='500 12.5px system-ui,sans-serif';const w=Math.max(w1,g.measureText(t2).width)+20,h=42;
+  let bx=Math.max(6,Math.min(W-w-6,x-w/2)),by=y-70,ok=false;for(let k=0;k<7;k++){by=y-70-k*48;if(by<112)break;if(!boxes.some(q=>bx<q[2]&&bx+w>q[0]&&by<q[3]&&by+h>q[1])){ok=true;break}}
+  if(!ok)continue;boxes.push([bx,by,bx+w,by+h]);shown++;
+  g.globalAlpha=it.vis?1:.6;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x,by+h);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y,5,0,7);g.fill();g.fillStyle=COL[it.p.g]||COL[''];g.beginPath();g.arc(x,y,3,0,7);g.fill();
+  rr(bx,by,w,h,9);g.fillStyle=COL[it.p.g]||COL[''];g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.5;g.stroke();
+  g.fillStyle='#fff';g.textBaseline='top';g.font='700 15px system-ui,sans-serif';g.fillText(t1,bx+10,by+5);g.font='500 12.5px system-ui,sans-serif';g.fillText(t2,bx+10,by+24);g.globalAlpha=1}
+ // compass strip
+ {const y=H-(parseFloat(getComputedStyle($('#bot')).height)||64)-34;g.fillStyle='rgba(14,22,29,.55)';g.fillRect(0,y,W,30);g.textBaseline='middle';g.textAlign='center';const ppd=W/70;
+  for(let a=Math.ceil((head-40)/5)*5;a<=head+40;a+=5){const x=W/2+(a-head)*ppd,m=((a%360)+360)%360;g.fillStyle='#fff';if(m%45===0){g.font='700 14px system-ui,sans-serif';g.fillText(DIRS[m/45],x,y+15)}else{g.fillRect(x-.5,y+(m%15?11:7),1,m%15?8:16)}}
+  g.fillStyle='#ffb000';g.beginPath();g.moveTo(W/2-7,y);g.lineTo(W/2+7,y);g.lineTo(W/2,y+9);g.fill();g.textAlign='left'}
+ $('#stat').innerHTML=DIRS[Math.round(head/45)%8]+' '+Math.round(head)+'°'+(demo?'':'<br>GPS ±'+Math.round(acc)+' m');
+ $('#adj').textContent=sensor?(off?L('Säätö ','Adjust ')+(off>0?'+':'')+Math.round(off)+'°':''):L('Vedä kääntääksesi','Drag to look around');
+ if(!shown&&!frame.t){frame.t=1}}
+
+// ---- input ----
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY];const ppd=Math.max(W,H)/fov;
+ if(sensor){off-=dx/ppd;off=Math.max(-45,Math.min(45,off));try{localStorage.setItem('tunt_off',off.toFixed(1))}catch(_){}}
+ else{mH=(mH-dx/ppd+360)%360;mP=Math.max(-25,Math.min(35,mP+dy/ppd))}});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+$('#hid').onclick=e=>{showHid=!showHid;e.currentTarget.classList.toggle('on',showHid)};
+$('#rst').onclick=()=>{off=0;try{localStorage.removeItem('tunt_off')}catch(_){}};
+addEventListener('resize',resize);
+
+function note(t){const n=$('#note');n.innerHTML=t;n.style.display=t?'block':'none'}
+function setPos(lat,lon,a){const x=(lon-D.lon0)*D.kx,y=(lat-D.lat0)*D.ky;if(Math.hypot(x,y)>80000)return useDemo(L('Olet kaukana Levistä, joten näytetään esittely Levin huipulta.','You are far from Levi, so this is a demo from the summit of Levi.'));
+ if(!pos||Math.hypot(x-pos.x,y-pos.y)>25){pos={x,y};compute()}acc=a||0;demo=false}
+function useDemo(msg){demo=true;pos={x:1480,y:-1640};compute();note(msg+' <a href="https://leville.net/majoitukset" target="_blank" rel="noopener">leville.net</a>')}
+async function start(withCam){
+ $('#start').style.display='none';resize();
+ try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}}catch(e){}
+ addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
+ if(withCam){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});vid.srcObject=s;vid.style.display='block';await vid.play().catch(()=>{});cam=true}catch(e){note(L('Kameraa ei saatu käyttöön. Näytetään nimet ilman kamerakuvaa.','Camera not available. Showing the names without the camera image.'))}}
+ if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{note('');setPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy)},()=>useDemo(L('Sijaintia ei saatu, joten näytetään esittely Levin huipulta.','Location not available, so this is a demo from the summit of Levi.')),{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+ else useDemo(L('Sijaintia ei saatu, joten näytetään esittely Levin huipulta.','Location not available, so this is a demo from the summit of Levi.'));
+ setTimeout(()=>{if(!pos)useDemo(L('Sijaintia haetaan vielä. Näytetään sillä välin esittely Levin huipulta.','Still looking for your location. Meanwhile, this is a demo from the summit of Levi.'))},6000);
+ setTimeout(()=>{if(!sensor&&!$('#note').textContent)note(L('Puhelimen kompassia ei saatu käyttöön. Voit kääntää näkymää vetämällä.','Compass not available. Drag to look around.'))},4000);
+ frame()}
+$('#go').onclick=()=>start(true);$('#nocam').onclick=()=>start(false);
+fetch('tunturit.json').then(r=>r.json()).then(d=>{D=d;const dec=G=>{const b=atob(G.d),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);G.a=a;return G};far=dec(d.far);near=dec(d.near);if(pos)compute()}).catch(()=>note(L('Aineiston lataus epäonnistui. Päivitä sivu.','Loading the data failed. Reload the page.')));
+window.__t={set:(h,p)=>{mH=h;mP=p},demo:()=>useDemo('demo'),list:()=>list.map(i=>[i.p.n,Math.round(i.d/1000),Math.round(i.brg),i.vis])};
+}
+</script>
+</body>
+</html>
