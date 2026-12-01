@@ -1,3 +1,4 @@
+import { vaneOptions, vaneDecision, vanePayload, vaneCommandAccepted, vaneStateSafe, type VaneCapabilities, type VaneConfig, type VaneState } from "../_shared/vaneRecovery.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsFor, readJsonBody, isAdminRequest, isCronRequest, unauthorized } from "../_shared/authGuard.ts";
@@ -18,7 +19,8 @@ interface Device {
   DeviceID: number;
   DeviceName: string;
   BuildingID: number;
-  Device: {
+  HideVaneControls?: boolean;
+  Device: VaneCapabilities & {
     DeviceID: number;
     DeviceName: string;
     BuildingID: number;
@@ -40,7 +42,7 @@ interface Building {
   };
 }
 
-interface FullDeviceDetails {
+interface FullDeviceDetails extends VaneState {
   DeviceID: number;
   DeviceName: string;
   BuildingID: number;
@@ -416,6 +418,58 @@ async function setTemperature(
   }
 }
 
+// Independent, axis-only recovery; errors leave the due timer armed for the next existing check.
+async function recoverVanes(
+  contextKey: string,
+  wrapper: Device,
+  fullDevice: FullDeviceDetails | undefined,
+  config: (VaneConfig & { updated_at: string }) | undefined,
+  blocked: boolean
+) {
+  if (!config || (!config.vane_auto_recovery && !config.pending_vane_recovery_at)) return;
+  const supabase = getSupabaseClient();
+  const deviceId = wrapper.Device.DeviceID;
+  const options = vaneOptions(wrapper.Device, wrapper.HideVaneControls);
+  const state = fullDevice ?? {};
+  const decision = vaneDecision(config, state, options, Date.now(), !vaneStateSafe(state, Date.now(), blocked));
+  if (decision.pendingAt !== config.pending_vane_recovery_at) {
+    const { error } = await supabase.from('heat_pump_settings').update({ pending_vane_recovery_at: decision.pendingAt, vane_recovery_error: null })
+      .eq('device_id', deviceId).eq('updated_at', config.updated_at);
+    if (error) console.error(`[CRON] Vane timer write failed for ${deviceId}`);
+  }
+  if (!decision.due) return;
+  try {
+    // Re-read settings and the live device immediately before the command.
+    const { data: latest, error: settingsError } = await supabase.from('heat_pump_settings').select('*').eq('device_id', deviceId).single();
+    if (settingsError || !latest || latest.updated_at !== config.updated_at || latest.pending_vane_recovery_at !== config.pending_vane_recovery_at) return;
+    const { data: defrost, error: defrostError } = await supabase.from('heat_pump_defrost_log').select('id').eq('device_id', deviceId).is('ended_at', null);
+    if (defrostError || (defrost?.length ?? 0) > 0) return;
+    const buildingId = wrapper.BuildingID || wrapper.Device.BuildingID;
+    const response = await fetch(`${MELCLOUD_BASE_URL}/Device/Get?id=${deviceId}&buildingID=${buildingId}`, { headers: { 'X-MitsContextKey': contextKey } });
+    if (!response.ok) throw new Error('read failed');
+    const current = await response.json();
+    const fresh = vaneDecision(latest, current, options, Date.now(), !vaneStateSafe(current, Date.now(), blocked));
+    if (!fresh.due) {
+      if (fresh.pendingAt === null) await supabase.from('heat_pump_settings').update({ pending_vane_recovery_at: null, vane_recovery_error: null }).eq('device_id', deviceId).eq('updated_at', config.updated_at);
+      return;
+    }
+    const sent = await fetch(`${MELCLOUD_BASE_URL}/Device/SetAta`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-MitsContextKey': contextKey },
+      body: JSON.stringify(vanePayload(current, fresh.changes)),
+    });
+    if (!sent.ok || !vaneCommandAccepted(await sent.json(), fresh.changes)) throw new Error('command rejected');
+    const { error: writeError } = await supabase.from('heat_pump_settings').update({
+      pending_vane_recovery_at: null, last_vane_reset_at: new Date().toISOString(), vane_recovery_error: null,
+    }).eq('device_id', deviceId).eq('updated_at', config.updated_at);
+    if (writeError) throw new Error('result write failed');
+    console.log(`[CRON] Vane recovery accepted for ${deviceId}: ${JSON.stringify(fresh.changes)}`);
+  } catch {
+    console.error(`[CRON] Vane recovery failed for ${deviceId}; timer retained`);
+    await supabase.from('heat_pump_settings').update({ vane_recovery_error: 'Puhallussuunnan palautus epäonnistui. Yritetään seuraavalla tarkistuksella.' })
+      .eq('device_id', deviceId).eq('updated_at', config.updated_at);
+  }
+}
+
 async function setFanSpeed(
   contextKey: string,
   deviceId: number,
@@ -683,6 +737,8 @@ serve(async (req) => {
       const deviceName = fullDevice?.DeviceName ?? deviceWrapper.DeviceName ?? `Device_${deviceId}`;
 
       const operatingState = determineOperatingState(device, lastKnownState, lastRoomTemp, lastOutdoorTemp);
+      await recoverVanes(contextKey, deviceWrapper, fullDevice ?? undefined, settings,
+        operatingState === 'DEFROST' || openDefrostMap.has(deviceId) || (actualOutdoorTemp !== null && actualOutdoorTemp < -25));
       
       // Debug logging for temperature changes
       const outdoorTemp = device.OutdoorTemperature ?? null;

@@ -38,11 +38,12 @@ import {
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import HeatPumpHistory from "./HeatPumpHistory";
+import VaneRecoverySettings, { type VaneSettingsDevice, type VaneSettingField } from "./VaneRecoverySettings";
 
 type OperatingState = 'HEATING' | 'COOLING' | 'DEFROST' | 'IDLE' | 'OFF' | 'ERROR' | 'UNKNOWN';
 type EfficiencyStatus = 'SUFFICIENT' | 'MARGINAL' | 'INSUFFICIENT' | 'LEARNING' | 'UNKNOWN';
 
-interface HeatPumpDevice {
+interface HeatPumpDevice extends VaneSettingsDevice {
   deviceId: number;
   deviceName: string;
   buildingId: number;
@@ -208,6 +209,10 @@ const HeatPumpAdmin = ({ isViewer = false }: HeatPumpAdminProps) => {
       maxTempResetEnabled?: boolean;
       maxTempLimit?: number;
       maxTempResetDelayMinutes?: number;
+      vaneAutoRecovery?: boolean;
+      vaneVerticalDefault?: number | null;
+      vaneHorizontalDefault?: number | null;
+      vaneRecoveryDelayMinutes?: number;
     }) => {
       const { data, error } = await supabase.functions.invoke('melcloud-api', {
         method: 'POST',
@@ -230,7 +235,12 @@ const HeatPumpAdmin = ({ isViewer = false }: HeatPumpAdminProps) => {
       toast.success('Asetukset tallennettu');
       queryClient.invalidateQueries({ queryKey: ['melcloud-devices'] });
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      setOptimisticState(prev => {
+        const next = { ...prev };
+        delete next[variables.deviceId];
+        return next;
+      });
       toast.error(`Virhe: ${error.message}`);
     },
   });
@@ -257,8 +267,8 @@ const HeatPumpAdmin = ({ isViewer = false }: HeatPumpAdminProps) => {
 
   const handleSettingsChange = (
     device: HeatPumpDevice,
-    field: 'fanAutoRecovery' | 'fanRecoveryDelayMinutes' | 'maxTempResetEnabled' | 'maxTempLimit' | 'maxTempResetDelayMinutes',
-    value: boolean | number
+    field: 'fanAutoRecovery' | 'fanRecoveryDelayMinutes' | 'maxTempResetEnabled' | 'maxTempLimit' | 'maxTempResetDelayMinutes' | VaneSettingField,
+    value: boolean | number | null
   ) => {
     setOptimisticState(prev => ({
       ...prev,
@@ -268,6 +278,7 @@ const HeatPumpAdmin = ({ isViewer = false }: HeatPumpAdminProps) => {
         // Clear pending when turning off auto-recovery
         ...(field === 'fanAutoRecovery' && value === false ? { pendingFanRecovery: false, pendingFanRecoveryAt: null } : {}),
         ...(field === 'maxTempResetEnabled' && value === false ? { pendingTempResetAt: null, originalSetTemperature: null } : {}),
+        ...(field.startsWith('vane') ? { pendingVaneRecoveryAt: null } : {}),
       },
     }));
 
@@ -279,6 +290,10 @@ const HeatPumpAdmin = ({ isViewer = false }: HeatPumpAdminProps) => {
       maxTempResetEnabled?: boolean;
       maxTempLimit?: number;
       maxTempResetDelayMinutes?: number;
+      vaneAutoRecovery?: boolean;
+      vaneVerticalDefault?: number | null;
+      vaneHorizontalDefault?: number | null;
+      vaneRecoveryDelayMinutes?: number;
     } = {
       deviceId: device.deviceId,
       deviceName: device.deviceName,
@@ -294,6 +309,14 @@ const HeatPumpAdmin = ({ isViewer = false }: HeatPumpAdminProps) => {
       params.maxTempLimit = value as number;
     } else if (field === 'maxTempResetDelayMinutes') {
       params.maxTempResetDelayMinutes = value as number;
+    } else if (field === 'vaneAutoRecovery') {
+      params.vaneAutoRecovery = value as boolean;
+    } else if (field === 'vaneVerticalDefault') {
+      params.vaneVerticalDefault = value as number | null;
+    } else if (field === 'vaneHorizontalDefault') {
+      params.vaneHorizontalDefault = value as number | null;
+    } else if (field === 'vaneRecoveryDelayMinutes') {
+      params.vaneRecoveryDelayMinutes = value as number;
     }
 
     settingsMutation.mutate(params);
@@ -866,6 +889,8 @@ const HeatPumpAdmin = ({ isViewer = false }: HeatPumpAdminProps) => {
                     </Button>
                   </CollapsibleTrigger>
                   <CollapsibleContent className="pt-2 space-y-6">
+                    <VaneRecoverySettings device={state} disabled={isUpdating || isViewer} countdown={formatCountdown}
+                      onChange={(field, value) => handleSettingsChange(device, field, value)} />
                     {/* Fan speed recovery */}
                     <div className="space-y-3 p-3 bg-muted/30 rounded-lg">
                       <div className="flex items-center justify-between">

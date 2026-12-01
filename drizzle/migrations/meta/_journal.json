@@ -15,6 +15,13 @@
       "when": 1793683740287,
       "tag": "0001_page_views_combo_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796114661700,
+      "tag": "0002_heat_pump_vane_recovery",
+      "breakpoints": true
     }
   ]
 }

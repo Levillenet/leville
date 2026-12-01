@@ -1,4 +1,6 @@
 # Tehtävät
+- [x] Lisää pumppukohtainen puhallussuunnan palautus säädettävällä viiveellä; testaa asetusten tallennus ja palautussäännöt.
+- [ ] Varmista palautus yhdellä sovitulla oikealla pumpulla (odottaa käyttäjän pumppuvalintaa ja oletussuuntia).
 - [x] Yhtenäistä vahvistetut majoituskäytännöt tekoälytiedoissa, asiakaspalvelussa, hakukonetiedoissa ja kieliversioissa; tarkista sivulla.
 - [x] Lisää GA4-tagi, verkkotunnusten linkitys, SPA-sivukäynnit ja varaus-/sähköpostiklikkaukset suostumuksen taakse; testaa.
 - [x] Lisää FI/EN-suostumusbanneri, Consent Mode v2, 12 kuukauden valinta, evästeseloste ja mittauksen suostumusrajaukset; testaa.

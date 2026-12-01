@@ -23,6 +23,7 @@ export type Database = {
           invited_by: string | null
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -51,6 +52,7 @@ export type Database = {
           maintenance_company_id: string | null
           property_id: string | null
         }
+        ComputedFields: never
         Insert: {
           apartment_id: string
           assignment_type?: string
@@ -96,6 +98,7 @@ export type Database = {
           last_alert_sent: string | null
           unsubscribe_token: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -145,6 +148,7 @@ export type Database = {
           updated_at: string
           was_edited: boolean
         }
+        ComputedFields: never
         Insert: {
           ai_body?: string | null
           ai_subject?: string | null
@@ -218,6 +222,7 @@ export type Database = {
           use_count: number
           was_edited: boolean
         }
+        ComputedFields: never
         Insert: {
           approved_body: string
           approved_subject: string
@@ -267,6 +272,7 @@ export type Database = {
           reply_subject: string | null
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -328,10 +334,11 @@ export type Database = {
           name: string
           priority: number
           response_mode: string
-          template_body: Json
-          template_subject: Json
+          template_body: NonNullable<Json>
+          template_subject: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_days?: number[]
           active_hours_end?: string
@@ -346,8 +353,8 @@ export type Database = {
           name: string
           priority?: number
           response_mode?: string
-          template_body?: Json
-          template_subject?: Json
+          template_body?: NonNullable<Json>
+          template_subject?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -364,8 +371,8 @@ export type Database = {
           name?: string
           priority?: number
           response_mode?: string
-          template_body?: Json
-          template_subject?: Json
+          template_body?: NonNullable<Json>
+          template_subject?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -379,12 +386,12 @@ export type Database = {
           auto_send_hours_end: string
           auto_send_hours_start: string
           auto_send_topics: string[]
-          away_body: Json
+          away_body: NonNullable<Json>
           away_hours_end: string
           away_hours_start: string
           away_only_in_window: boolean
           away_send_outside_topics: boolean
-          away_subject: Json
+          away_subject: NonNullable<Json>
           created_at: string
           default_language: string
           enabled: boolean
@@ -398,6 +405,7 @@ export type Database = {
           test_recipients: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_drafts_enabled?: boolean
           ai_replies_enabled?: boolean
@@ -406,12 +414,12 @@ export type Database = {
           auto_send_hours_end?: string
           auto_send_hours_start?: string
           auto_send_topics?: string[]
-          away_body?: Json
+          away_body?: NonNullable<Json>
           away_hours_end?: string
           away_hours_start?: string
           away_only_in_window?: boolean
           away_send_outside_topics?: boolean
-          away_subject?: Json
+          away_subject?: NonNullable<Json>
           created_at?: string
           default_language?: string
           enabled?: boolean
@@ -433,12 +441,12 @@ export type Database = {
           auto_send_hours_end?: string
           auto_send_hours_start?: string
           auto_send_topics?: string[]
-          away_body?: Json
+          away_body?: NonNullable<Json>
           away_hours_end?: string
           away_hours_start?: string
           away_only_in_window?: boolean
           away_send_outside_topics?: boolean
-          away_subject?: Json
+          away_subject?: NonNullable<Json>
           created_at?: string
           default_language?: string
           enabled?: boolean
@@ -456,17 +464,18 @@ export type Database = {
       }
       beds24_cache: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           fetched_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           fetched_at?: string
           id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           fetched_at?: string
           id?: string
         }
@@ -493,6 +502,7 @@ export type Database = {
           translations_updated_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content_de?: string | null
           content_en?: string | null
@@ -544,6 +554,7 @@ export type Database = {
           property_mentioned: string | null
           user_message: string
         }
+        ComputedFields: never
         Insert: {
           bot_response?: string | null
           created_at?: string
@@ -577,6 +588,7 @@ export type Database = {
           property_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           check_in_date: string
@@ -615,6 +627,7 @@ export type Database = {
           language: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           document_type: string
           downloaded_at?: string
@@ -646,6 +659,7 @@ export type Database = {
           recorded_at: string | null
           target_temperature: number | null
         }
+        ComputedFields: never
         Insert: {
           air_temperature?: number | null
           apartment_code: string
@@ -691,6 +705,7 @@ export type Database = {
           name: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           arrival?: string | null
           building: string
@@ -731,6 +746,7 @@ export type Database = {
           section_key: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -782,6 +798,7 @@ export type Database = {
           wifi_name: string | null
           wifi_password: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           bathrooms?: string | null
@@ -841,6 +858,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -885,6 +903,7 @@ export type Database = {
           property_id: string
           to_temperature: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: number
@@ -914,6 +933,7 @@ export type Database = {
           id: string
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           device_id: number
@@ -945,6 +965,7 @@ export type Database = {
           recovery_speed: number | null
           temp_debt: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           degree_minutes?: number | null
@@ -980,6 +1001,7 @@ export type Database = {
           reset_at: string
           to_fan_speed: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: number
@@ -1009,6 +1031,7 @@ export type Database = {
           sample_count: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           device_count?: number | null
@@ -1040,6 +1063,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           checkout_drop_enabled?: boolean
           checkout_drop_temperature?: number
@@ -1072,6 +1096,7 @@ export type Database = {
           room_temperature: number | null
           set_temperature: number | null
         }
+        ComputedFields: never
         Insert: {
           actual_outdoor_temp?: number | null
           device_id: number
@@ -1112,6 +1137,7 @@ export type Database = {
           total_recovery_time_seconds: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avg_recovery_speed?: number | null
           avg_temp_debt?: number | null
@@ -1148,6 +1174,7 @@ export type Database = {
           target_reached_at: string | null
           temperature_delta: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           defrost_ended_at: string
@@ -1183,6 +1210,7 @@ export type Database = {
           fan_recovery_delay_minutes: number | null
           id: string
           last_known_state: string | null
+          last_vane_reset_at: string | null
           max_temp_limit: number | null
           max_temp_reset_delay_minutes: number | null
           max_temp_reset_enabled: boolean | null
@@ -1191,10 +1219,17 @@ export type Database = {
           pending_fan_recovery_at: string | null
           pending_fan_speed: number | null
           pending_temp_reset_at: string | null
+          pending_vane_recovery_at: string | null
           recovery_tracking_start_temp: number | null
           recovery_tracking_started_at: string | null
           updated_at: string | null
+          vane_auto_recovery: boolean
+          vane_horizontal_default: number | null
+          vane_recovery_delay_minutes: number
+          vane_recovery_error: string | null
+          vane_vertical_default: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           degree_minutes?: number | null
@@ -1205,6 +1240,7 @@ export type Database = {
           fan_recovery_delay_minutes?: number | null
           id?: string
           last_known_state?: string | null
+          last_vane_reset_at?: string | null
           max_temp_limit?: number | null
           max_temp_reset_delay_minutes?: number | null
           max_temp_reset_enabled?: boolean | null
@@ -1213,9 +1249,15 @@ export type Database = {
           pending_fan_recovery_at?: string | null
           pending_fan_speed?: number | null
           pending_temp_reset_at?: string | null
+          pending_vane_recovery_at?: string | null
           recovery_tracking_start_temp?: number | null
           recovery_tracking_started_at?: string | null
           updated_at?: string | null
+          vane_auto_recovery?: boolean
+          vane_horizontal_default?: number | null
+          vane_recovery_delay_minutes?: number
+          vane_recovery_error?: string | null
+          vane_vertical_default?: number | null
         }
         Update: {
           created_at?: string | null
@@ -1227,6 +1269,7 @@ export type Database = {
           fan_recovery_delay_minutes?: number | null
           id?: string
           last_known_state?: string | null
+          last_vane_reset_at?: string | null
           max_temp_limit?: number | null
           max_temp_reset_delay_minutes?: number | null
           max_temp_reset_enabled?: boolean | null
@@ -1235,9 +1278,15 @@ export type Database = {
           pending_fan_recovery_at?: string | null
           pending_fan_speed?: number | null
           pending_temp_reset_at?: string | null
+          pending_vane_recovery_at?: string | null
           recovery_tracking_start_temp?: number | null
           recovery_tracking_started_at?: string | null
           updated_at?: string | null
+          vane_auto_recovery?: boolean
+          vane_horizontal_default?: number | null
+          vane_recovery_delay_minutes?: number
+          vane_recovery_error?: string | null
+          vane_vertical_default?: number | null
         }
         Relationships: []
       }
@@ -1250,6 +1299,7 @@ export type Database = {
           reset_at: string
           reset_to_temperature: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: number
@@ -1277,6 +1327,7 @@ export type Database = {
           name: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           company_types?: string[]
           created_at?: string
@@ -1300,19 +1351,20 @@ export type Database = {
           created_at: string | null
           id: string
           updated_at: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id: string
           updated_at?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           created_at?: string | null
           id?: string
           updated_at?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1327,6 +1379,7 @@ export type Database = {
           sent_by: string | null
           template_name: string | null
         }
+        ComputedFields: never
         Insert: {
           apartment_name?: string | null
           guest_name: string
@@ -1358,6 +1411,7 @@ export type Database = {
           name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1388,6 +1442,7 @@ export type Database = {
           property_name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           beds24_room_id: string
           cleaning_fee?: number | null
@@ -1450,6 +1505,7 @@ export type Database = {
           yhdistelma_naytetty: boolean | null
           yhdistelma_talo: string | null
         }
+        ComputedFields: never
         Insert: {
           aikuiset?: number | null
           country?: string | null
@@ -1539,6 +1595,7 @@ export type Database = {
           show_discount: boolean | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           check_in: string
           check_out: string
@@ -1577,6 +1634,7 @@ export type Database = {
           session_id: string | null
           target_url: string | null
         }
+        ComputedFields: never
         Insert: {
           banner_id?: string | null
           banner_title?: string | null
@@ -1636,6 +1694,7 @@ export type Database = {
           theme: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           button_text_de?: string | null
           button_text_en?: string | null
@@ -1714,6 +1773,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           business_id?: string | null
           contact_email?: string | null
@@ -1744,6 +1804,7 @@ export type Database = {
           property_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cleaning_email?: string | null
           cleaning_fee?: number | null
@@ -1785,6 +1846,7 @@ export type Database = {
           show_discount: boolean | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cleaning_fee?: number | null
           created_at?: string | null
@@ -1820,6 +1882,7 @@ export type Database = {
           updated_at: string
           window_started_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           bucket: string
@@ -1850,6 +1913,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           component_name: string
           created_at?: string
@@ -1879,19 +1943,20 @@ export type Database = {
           created_at: string
           id: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           created_at?: string
           id?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1904,6 +1969,7 @@ export type Database = {
           max_passes: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           allocated_passes?: number | null
           created_at?: string | null
@@ -1935,6 +2001,7 @@ export type Database = {
           status: string
           ticket_id: string
         }
+        ComputedFields: never
         Insert: {
           apartment_id: string
           apartment_name?: string
@@ -1976,6 +2043,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -2001,6 +2069,7 @@ export type Database = {
           status: string
           ticket_id: string
         }
+        ComputedFields: never
         Insert: {
           email_type?: string | null
           error_message?: string | null
@@ -2042,6 +2111,7 @@ export type Database = {
           old_value: string | null
           ticket_id: string
         }
+        ComputedFields: never
         Insert: {
           action_type?: string
           changed_at?: string
@@ -2101,6 +2171,7 @@ export type Database = {
           type: Database["public"]["Enums"]["ticket_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           apartment_id: string
           assignment_type?: string
@@ -2199,6 +2270,7 @@ export type Database = {
           target_pages: string[]
           title: string
         }
+        ComputedFields: never
         Insert: {
           content_de?: string | null
           content_en?: string | null
@@ -2242,6 +2314,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -2269,8 +2342,14 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
-      prune_heat_pump_history: { Args: never; Returns: undefined }
-      purge_expired_aurora_alerts: { Args: never; Returns: undefined }
+      prune_heat_pump_history: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      purge_expired_aurora_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "super_admin"

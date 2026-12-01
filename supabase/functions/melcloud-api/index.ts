@@ -1,3 +1,5 @@
+import { z } from "https://esm.sh/zod@3.25.76";
+import { vaneOptions, vaneDecision, type VaneCapabilities, type VaneConfig } from "../_shared/vaneRecovery.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsFor, readJsonBody, isAdminRequest, isCronRequest, unauthorized } from "../_shared/authGuard.ts";
@@ -18,7 +20,8 @@ interface Device {
   DeviceID: number;
   DeviceName: string;
   BuildingID: number;
-  Device: {
+  HideVaneControls?: boolean;
+  Device: VaneCapabilities & {
     DeviceID: number;
     DeviceName: string;
     BuildingID: number;
@@ -52,7 +55,7 @@ interface Building {
   };
 }
 
-interface DeviceSettings {
+interface DeviceSettings extends VaneConfig {
   device_id: number;
   device_name: string | null;
   fan_auto_recovery: boolean;
@@ -70,6 +73,8 @@ interface DeviceSettings {
   original_set_temperature: number | null;
   // Checkout drop field
   next_checkout_drop_at: string | null;
+  last_vane_reset_at: string | null;
+  vane_recovery_error: string | null;
 }
 
 interface PerformanceBaseline {
@@ -617,6 +622,17 @@ async function getDevices(contextKey: string) {
       fanAutoRecovery: settings?.fan_auto_recovery ?? false,
       fanRecoveryDelayMinutes: settings?.fan_recovery_delay_minutes ?? 60,
       pendingFanRecoveryAt: settings?.pending_fan_recovery_at ?? null,
+      vaneVertical: fullDevice?.VaneVertical ?? null,
+      vaneHorizontal: fullDevice?.VaneHorizontal ?? null,
+      vaneVerticalOptions: vaneOptions(device.Device, device.HideVaneControls).vertical,
+      vaneHorizontalOptions: vaneOptions(device.Device, device.HideVaneControls).horizontal,
+      vaneAutoRecovery: settings?.vane_auto_recovery ?? false,
+      vaneVerticalDefault: settings?.vane_vertical_default ?? null,
+      vaneHorizontalDefault: settings?.vane_horizontal_default ?? null,
+      vaneRecoveryDelayMinutes: settings?.vane_recovery_delay_minutes ?? 60,
+      pendingVaneRecoveryAt: settings?.pending_vane_recovery_at ?? null,
+      lastVaneResetAt: settings?.last_vane_reset_at ?? null,
+      vaneRecoveryError: settings?.vane_recovery_error ?? null,
       // Max temp reset fields
       maxTempResetEnabled: settings?.max_temp_reset_enabled ?? false,
       maxTempLimit: settings?.max_temp_limit ?? 22,
@@ -720,16 +736,27 @@ async function setProhibitFlags(
   };
 }
 
+const SettingsSchema = z.object({
+  deviceId: z.number().int().positive(),
+  deviceName: z.string().max(255).optional(),
+  fanAutoRecovery: z.boolean().optional(),
+  fanRecoveryDelayMinutes: z.number().int().min(15).max(180).optional(),
+  maxTempResetEnabled: z.boolean().optional(),
+  maxTempLimit: z.number().min(16).max(31).optional(),
+  maxTempResetDelayMinutes: z.number().int().min(15).max(180).optional(),
+  vaneAutoRecovery: z.boolean().optional(),
+  vaneVerticalDefault: z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5),z.literal(7)]).nullable().optional(),
+  vaneHorizontalDefault: z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5),z.literal(8),z.literal(12)]).nullable().optional(),
+  vaneRecoveryDelayMinutes: z.number().int().min(15).max(180).multipleOf(15).optional(),
+});
+
+class SettingsValidationError extends Error {}
+
 async function updateDeviceSettings(
+  contextKey: string,
   deviceId: number,
   deviceName: string,
-  settings: {
-    fanAutoRecovery?: boolean;
-    fanRecoveryDelayMinutes?: number;
-    maxTempResetEnabled?: boolean;
-    maxTempLimit?: number;
-    maxTempResetDelayMinutes?: number;
-  }
+  settings: z.infer<typeof SettingsSchema>
 ) {
   console.log(`Updating settings for device ${deviceId}...`, settings);
   const supabase = getSupabaseClient();
@@ -769,6 +796,48 @@ async function updateDeviceSettings(
 
   if (settings.maxTempResetDelayMinutes !== undefined) {
     updateData.max_temp_reset_delay_minutes = settings.maxTempResetDelayMinutes;
+  }
+
+  const vaneKeys = ['vaneAutoRecovery', 'vaneVerticalDefault', 'vaneHorizontalDefault', 'vaneRecoveryDelayMinutes'] as const;
+  if (vaneKeys.some(key => settings[key] !== undefined)) {
+    const { data: stored, error: readError } = await supabase.from('heat_pump_settings').select('*').eq('device_id', deviceId).maybeSingle();
+    if (readError) throw new Error('Puhallussuunnan asetuksia ei voitu lukea');
+    const config: VaneConfig = {
+      vane_auto_recovery: settings.vaneAutoRecovery ?? stored?.vane_auto_recovery ?? false,
+      vane_vertical_default: settings.vaneVerticalDefault !== undefined ? settings.vaneVerticalDefault : stored?.vane_vertical_default ?? null,
+      vane_horizontal_default: settings.vaneHorizontalDefault !== undefined ? settings.vaneHorizontalDefault : stored?.vane_horizontal_default ?? null,
+      vane_recovery_delay_minutes: settings.vaneRecoveryDelayMinutes ?? stored?.vane_recovery_delay_minutes ?? 60,
+      pending_vane_recovery_at: null,
+    };
+    // Clearing the last managed axis also disables its recovery.
+    if (config.vane_vertical_default === null && config.vane_horizontal_default === null) {
+      if (settings.vaneAutoRecovery === true) throw new SettingsValidationError('Valitse ensin puhallussuunnan oletus');
+      config.vane_auto_recovery = false;
+    }
+    const listResponse = await fetch(`${MELCLOUD_BASE_URL}/User/ListDevices`, { headers: { 'X-MitsContextKey': contextKey } });
+    if (!listResponse.ok) throw new Error('Pumpun tukitietoja ei voitu lukea');
+    const buildings: Building[] = await listResponse.json();
+    const wrapper = buildings.flatMap(b => b.Structure.Devices).find(d => (d.DeviceID || d.Device.DeviceID) === deviceId);
+    if (!wrapper) throw new SettingsValidationError('Tuntematon pumppu');
+    const options = vaneOptions(wrapper.Device, wrapper.HideVaneControls);
+    if ((config.vane_vertical_default !== null && !options.vertical.includes(config.vane_vertical_default))
+      || (config.vane_horizontal_default !== null && !options.horizontal.includes(config.vane_horizontal_default))) {
+      throw new SettingsValidationError('Pumppu ei tue valittua puhallussuuntaa');
+    }
+    const changed = !stored || vaneKeys.some(key => {
+      const columns = { vaneAutoRecovery: 'vane_auto_recovery', vaneVerticalDefault: 'vane_vertical_default', vaneHorizontalDefault: 'vane_horizontal_default', vaneRecoveryDelayMinutes: 'vane_recovery_delay_minutes' };
+      return settings[key] !== undefined && settings[key] !== stored[columns[key]];
+    });
+    if (changed && config.vane_auto_recovery) {
+      const detailResponse = await fetch(`${MELCLOUD_BASE_URL}/Device/Get?id=${deviceId}&buildingID=${wrapper.BuildingID || wrapper.Device.BuildingID}`, { headers: { 'X-MitsContextKey': contextKey } });
+      if (!detailResponse.ok) throw new Error('Pumpun suuntaa ei voitu lukea');
+      const state = await detailResponse.json();
+      // Saving settings starts a delay, but never sends a device command.
+      config.pending_vane_recovery_at = vaneDecision(config, state, options, Date.now(), false).pendingAt;
+    } else if (!changed) {
+      config.pending_vane_recovery_at = stored?.pending_vane_recovery_at ?? null;
+    }
+    Object.assign(updateData, config, { vane_recovery_error: null });
   }
 
   // Upsert settings
@@ -1132,14 +1201,14 @@ serve(async (req) => {
 
       // Handle settings update (no MELCloud API call needed)
       if (bodyAction === 'updateSettings') {
-        const { fanAutoRecovery, fanRecoveryDelayMinutes, maxTempResetEnabled, maxTempLimit, maxTempResetDelayMinutes } = body;
-        const result = await updateDeviceSettings(deviceId, deviceName || `Device ${deviceId}`, {
-          fanAutoRecovery,
-          fanRecoveryDelayMinutes,
-          maxTempResetEnabled,
-          maxTempLimit,
-          maxTempResetDelayMinutes,
-        });
+        if (!await isAdminRequest(req, reqBody, { allowViewer: false })) return unauthorized(req);
+        const parsed = SettingsSchema.safeParse(body);
+        if (!parsed.success) {
+          return new Response(JSON.stringify({ error: 'Virheelliset pumppuasetukset', details: parsed.error.flatten().fieldErrors }), {
+            status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        const result = await updateDeviceSettings(contextKey, parsed.data.deviceId, parsed.data.deviceName || `Device ${parsed.data.deviceId}`, parsed.data);
         return new Response(JSON.stringify(result), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
@@ -1187,7 +1256,7 @@ serve(async (req) => {
     console.error('MELCloud API error:', error);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: error instanceof SettingsValidationError ? 400 : 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 });

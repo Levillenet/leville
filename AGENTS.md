@@ -24,3 +24,4 @@
 - Season quick searches compute dates in src/lib/seasons.ts and free periods in the season-availability function (Moder calendar + /prices + mapping cleaning_fee); add seasons there, not in the UI.
 - Owner-confirmed guest-policy values live in src/data/guestPolicies.ts; schema and guest-service data use them, while localized copy and static AI references must be updated together to avoid contradictory public answers.
 - public/levi-3d/ is a finished static 3D map app kept byte-for-byte as delivered (noindex, not in sitemap); the site embeds it only through the click-to-load Levi3DMap component, because its assets are heavy.
+- Pump vane recovery uses the pure `_shared/vaneRecovery.ts` rules in the existing MELCloud API and cron; capability-gated axis-only commands and persisted timers prevent unrelated setting changes or extra polling.
