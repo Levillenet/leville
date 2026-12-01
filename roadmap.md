@@ -1,4 +1,5 @@
 # Tehtävät
+- [x] Havainnollista pumppujen nykyiset puhallussuunnat ja palautuksen oletukset kuvilla muuttamatta asetuksia; 17 testiä läpi ja B1–B4 tarkistettu kirjautuneena puhelimella ja tietokoneella.
 - [x] Lisää pumppukohtainen puhallussuunnan palautus säädettävällä viiveellä; testaa asetusten tallennus ja palautussäännöt.
 - [x] Ota B1–B4:n nykyiset puhallussuunnat oletuksiksi ja aktivoi 60 minuutin palautus; varmista tallennus hallintanäkymästä ja seuraava taustatarkistus.
 - [ ] Varmista fyysinen palautus muuttamalla koepumpun suuntaa tarkoituksella (odottaa erillistä lupaa; B-talon käyttöönotto ei edellytä tätä koetta).

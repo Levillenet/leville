@@ -3,6 +3,7 @@ import { Wind } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import VaneDirectionIcon from './VaneDirectionIcon';
 
 export interface VaneSettingsDevice {
   deviceId: number;
@@ -36,20 +37,31 @@ export default function VaneRecoverySettings({ device, disabled, onChange, count
   const configured = (device.vaneVerticalDefault !== null && vertical.includes(device.vaneVerticalDefault))
     || (device.vaneHorizontalDefault !== null && horizontal.includes(device.vaneHorizontalDefault));
   const axes = [
-    { name: 'Pystysuunta', options: vertical, current: device.vaneVertical, value: device.vaneVerticalDefault, field: 'vaneVerticalDefault' as const, labels: verticalLabels },
-    { name: 'Vaakasuunta', options: horizontal, current: device.vaneHorizontal, value: device.vaneHorizontalDefault, field: 'vaneHorizontalDefault' as const, labels: horizontalLabels },
+    { name: 'Pystysuunta', axis: 'vertical' as const, options: vertical, current: device.vaneVertical, value: device.vaneVerticalDefault, field: 'vaneVerticalDefault' as const, labels: verticalLabels },
+    { name: 'Vaakasuunta', axis: 'horizontal' as const, options: horizontal, current: device.vaneHorizontal, value: device.vaneHorizontalDefault, field: 'vaneHorizontalDefault' as const, labels: horizontalLabels },
   ];
   return <div className="space-y-3 p-3 bg-muted/30 rounded-lg">
     <div className="flex items-center gap-2 text-sm font-medium"><Wind className="w-4 h-4" />Puhallussuunnan palautus</div>
     {axes.map(axis => <div key={axis.field} className="space-y-1">
-      <label htmlFor={`${axis.field}_${device.deviceId}`} className="text-sm">{axis.name}</label>
+      <div className="text-sm font-medium">{axis.name} <span className="font-normal text-xs text-muted-foreground">· {axis.axis === 'vertical' ? 'Sivulta' : 'Ylhäältä'}</span></div>
       {axis.options.length > 0 ? <>
-        <p className="text-xs text-muted-foreground">Nykyinen: {axis.current === null ? 'Ei tietoa' : axis.labels[axis.current] ?? 'Ei tietoa'}</p>
+        <div className="grid grid-cols-2 gap-2 py-1">
+          <div className="flex min-w-0 flex-col items-center text-center">
+            <p className="text-xs text-muted-foreground">Nykyinen suunta</p>
+            <VaneDirectionIcon axis={axis.axis} value={axis.current} supported={axis.options} unknown={axis.current === null} />
+            <p className="text-xs">{axis.current === null || !axis.options.includes(axis.current) ? 'Ei tietoa' : axis.labels[axis.current] ?? 'Ei tietoa'}</p>
+          </div>
+          <div className="flex min-w-0 flex-col items-center text-center">
+            <label htmlFor={`${axis.field}_${device.deviceId}`} className="text-xs text-muted-foreground">Palautuksen oletus</label>
+            <VaneDirectionIcon axis={axis.axis} value={axis.value} supported={axis.options} />
+            <p className="text-xs">{axis.value === null ? 'Ei palautusta' : axis.options.includes(axis.value) ? axis.labels[axis.value] ?? 'Ei tietoa' : 'Ei tietoa'}</p>
+          </div>
+        </div>
         <Select value={axis.value == null ? 'none' : String(axis.value)} onValueChange={value => onChange(axis.field, value === 'none' ? null : Number(value))} disabled={disabled}>
-          <SelectTrigger id={`${axis.field}_${device.deviceId}`} aria-label={`${axis.name} oletus`}><SelectValue /></SelectTrigger>
+          <SelectTrigger id={`${axis.field}_${device.deviceId}`} aria-label={`${axis.name} oletus`} className="h-11"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">Ei palautusta</SelectItem>
-            {axis.options.map(value => <SelectItem key={value} value={String(value)}>{axis.labels[value] ?? String(value)}</SelectItem>)}
+            <SelectItem value="none"><span className="flex items-center gap-2"><VaneDirectionIcon axis={axis.axis} value={null} supported={axis.options} compact />Ei palautusta</span></SelectItem>
+            {axis.options.map(value => <SelectItem key={value} value={String(value)}><span className="flex items-center gap-2"><VaneDirectionIcon axis={axis.axis} value={value} supported={axis.options} compact />{axis.labels[value] ?? String(value)}</span></SelectItem>)}
           </SelectContent>
         </Select>
       </> : <p className="text-xs text-muted-foreground">Ohjaus ei käytettävissä</p>}
