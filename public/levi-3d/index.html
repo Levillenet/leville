@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Levi 3D – Leville</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: selkeä tunturiopas, kuin rinnekartan opastaulu: nimet, värit ja etäisyydet suoraan.
+IDEA: Levin rinnekarttataulu, jota voi pyörittää kädessä.
+PICTURE: koko ruudun 3D-tunturi oikeasta korkeusmallista; rinteet maalattu pintaan, hissit vaijereina.
+COLOUR and TYPE: lumi ja kuusenvihreä, muste #14202b, Levillen punainen vain omissa majoituksissa. Barlow Condensed + Barlow.
+LAYOUT: kartta täyttää ruudun; vasemmalla (puhelimessa alhaalla) paneeli: puolet, välilehdet, valitun kohteen kortti.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#eef3f7,#0e161d);--panel:light-dark(rgba(255,255,255,.96),rgba(17,26,34,.96));--ink:light-dark(#14202b,#e8eef3);--mute:light-dark(#5b6b78,#9fb0bd);--line:light-dark(#dbe3ea,#26343f);--chip:light-dark(#eef3f7,#1b2833);--own:#d7262e;--sky1:light-dark(#cfe0ee,#0b1a2a);--sky2:light-dark(#f4f7fa,#2a3a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+#stage{position:fixed;inset:0;background:linear-gradient(var(--sky1),var(--sky2) 55%)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;cursor:pointer;will-change:transform;font-weight:600}
+.lb.off{display:none!important}
+.lb.own.small b,.lb.own.small i{display:none}
+.lb.own{display:flex;flex-direction:column;align-items:center}
+.lb.own b{background:var(--own);color:#fff;font:700 14px/1 'Barlow Condensed',sans-serif;padding:5px 8px;border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.lb.own i{width:2px;height:16px;background:var(--own)}
+.lb.own u{width:8px;height:8px;border-radius:50%;background:var(--own);border:2px solid #fff;text-decoration:none}
+.lb.lift{background:#14202b;color:#fff;font:600 12px/1 'Barlow Condensed',sans-serif;padding:3px 6px;border-radius:3px;letter-spacing:.02em}
+.lb.pst{font:700 11px/1 'Barlow Condensed',sans-serif;color:#fff;padding:2px 5px;border-radius:9px;border:1.5px solid #fff}
+.lb.poi{display:flex;align-items:center;gap:4px;font:600 12px/1 Barlow,sans-serif;color:#14202b;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lb.poi s{width:16px;height:16px;border-radius:50%;border:2px solid #fff;flex:none;text-decoration:none;display:grid;place-items:center;font:700 9px/1 Barlow;color:#fff}
+.lb.poi.small span{display:none}
+.lb.sel{outline:3px solid #ffd400;outline-offset:2px;z-index:5}
+.d0{background:#2fa651}.d1{background:#226ee0}.d2{background:#de3030}.d3,.d4{background:#19191e}
+.c-ruoka{background:#e07a1f}.c-kauppa{background:#2f8f6b}.c-vuokraamo{background:#7a4fd6}.c-palvelu{background:#3a7ca5}.c-hotelli{background:#8a6d5a}
+#panel{position:fixed;left:12px;top:12px;bottom:12px;width:360px;background:var(--panel);border-radius:14px;box-shadow:0 10px 30px rgba(10,20,30,.25);display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(8px)}
+header{padding:14px 16px 8px}
+h1{font:700 32px/1.05 'Barlow Condensed',sans-serif;margin:0;letter-spacing:.01em}
+h1 em{font-style:normal;color:var(--own)}
+.sub{color:var(--mute);font-size:13px;margin-top:2px}
+.sides{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+.sides button,.tabs button,.chips button{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:20px;padding:0 12px;height:34px;cursor:pointer;flex:none}
+.sides button.on,.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 10px}
+.tabs button{border:0;background:none;border-radius:0;height:42px;flex:1;color:var(--mute);border-bottom:3px solid transparent;padding:0 4px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--own)}
+#card{border-bottom:1px solid var(--line);padding:12px 16px;display:none;position:relative}
+#card.on{display:block}
+#card h2{font:700 24px/1.05 'Barlow Condensed',sans-serif;margin:0 30px 4px 0}
+#card .k{color:var(--mute);font-size:13px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:14px}
+#card dt{color:var(--mute)}#card dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#card ul{margin:6px 0 0;padding-left:18px;font-size:14px;columns:2;column-gap:14px}
+#card a{color:var(--own);font-weight:600}
+#x{position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:var(--chip);color:var(--ink);border-radius:50%;font-size:18px;cursor:pointer}
+.tag{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+#list{overflow-y:auto;flex:1;padding:4px 0 12px}
+.chips{display:flex;gap:6px;padding:8px 16px 4px;flex-wrap:wrap}
+.chips button{height:30px;font-size:12px}
+.grp{font:700 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:var(--mute);padding:14px 16px 6px}
+.it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:9px 16px;min-height:44px;cursor:pointer;font:inherit}
+.it:hover,.it:focus-visible{background:var(--chip);outline:none}
+.it .m{flex:1}.it .m b{display:block;font-weight:600}.it .m small{color:var(--mute);font-size:13px}
+.it .r{color:var(--mute);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{width:14px;height:14px;border-radius:4px;flex:none}
+.sw.own{background:var(--own);border-radius:50%}
+.sw.lift{background:#14202b;border-radius:2px;height:4px}
+footer{font-size:11.5px;color:var(--mute);padding:8px 16px;border-top:1px solid var(--line)}
+footer a{color:inherit}
+#loader{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;transition:opacity .5s}
+#loader div{font:700 30px 'Barlow Condensed',sans-serif;text-align:center}
+#loader small{display:block;font:500 14px Barlow;color:var(--mute);margin-top:6px}
+#hint{position:fixed;right:14px;bottom:14px;background:var(--panel);color:var(--mute);font-size:12.5px;padding:8px 12px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#compass{position:fixed;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18);border:0;cursor:pointer;display:grid;place-items:center}
+#compass svg{transition:none}
+header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px;min-width:44px;border-radius:17px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 13px Barlow,sans-serif;cursor:pointer}
+#ladut{position:fixed;right:68px;top:14px;height:44px;padding:0 14px;border-radius:22px;border:0;background:var(--panel);color:var(--ink);font:600 14px Barlow,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;display:flex;align-items:center;gap:8px}
+#ladut span{width:18px;height:5px;border-radius:3px;background:#c2189b;opacity:.35}
+#ladut[aria-pressed=true]{background:#c2189b;color:#fff}#ladut[aria-pressed=true] span{background:#fff;opacity:1}
+.lb.latu{background:#c2189b;color:#fff;font:600 12px/1 'Barlow Condensed',sans-serif;padding:3px 7px;border-radius:9px;border:1.5px solid #fff}
+.c-lapset{background:#f0a400}
+.lb.poi.kid span{background:#f0a400;color:#14202b;padding:3px 7px;border-radius:9px;text-shadow:none;border:1.5px solid #fff;font:700 12px/1 'Barlow Condensed',sans-serif}
+@media(max-width:760px){
+ #ladut{top:10px;right:64px}#compass{top:10px;right:10px}
+ #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:16px 16px 0 0}
+ #panel.min{height:132px}
+ h1{font-size:26px}header{padding:10px 14px 4px}
+ #hint{display:none}
+ #grab{display:block!important}
+}
+#grab{display:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0;border:0;padding:0;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loader"><div>Ladataan Leviä<small id="prog">Haetaan korkeusmallia ja rinteitä…</small></div></div>
+<div id="stage"></div>
+<div id="labels"></div>
+<button id="compass" aria-label="Kohdista pohjoiseen"><svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M0-11 5 0H-5Z" fill="#d7262e"/><path d="M0 11 5 0H-5Z" fill="#8a99a6"/><text y="-2" x="0" font-size="0"/></svg></button>
+<button id="ladut" aria-pressed="false"><span></span>Hiihtoladut</button>
+<aside id="panel">
+ <button id="grab" aria-label="Suurenna tai pienennä paneeli"></button>
+ <header><button id="lang" aria-label="Switch language">EN</button><h1>Levi <em>3D</em></h1><div class="sub">Pyöritä ja zoomaa tunturia. Napauta rinnettä, hissiä tai kohdetta.</div></header>
+ <div class="sides" id="sides"></div>
+ <div id="card"></div>
+ <nav class="tabs" id="tabs"></nav>
+ <div id="list"></div>
+ <footer>Rinteet, hissit ja palvelut © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a> · korkeusmalli Mapzen Terrain Tiles · korkeudet 1,5×<br><b>Kartta ei ole Levin virallinen rinnekartta.</b> Se on tarkoitettu havainnollistamaan eri paikkojen ja majoitusten sijaintia Levillä.</footer>
+</aside>
+<div id="hint">Vedä: pyöritä · Oikea painike / kaksi sormea: siirrä · Rulla: zoomaa</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EX=1.5;
+const DIFF=['Vihreä · erittäin helppo','Sininen · helppo','Punainen · vaativa','Musta · erittäin vaativa','Musta · erittäin vaativa'];
+const DCOL=[0x2fa651,0x226ee0,0xde3030,0x19191e,0x19191e];
+const SIDES=['Eturinteet','Pohjoisrinteet','Itärinteet','Etelärinteet','Länsirinteet'];
+const SIDE_INFO={Eturinteet:'Kylän puoli, Zero Point ja eturinteiden hissit',Pohjoisrinteet:'Levi Six ja pohjoisen rinteet',Itärinteet:'Utsuvaaran ja Sammun suunta',Etelärinteet:'South ja Sunny Express, aurinkoinen puoli',Länsirinteet:'Levi West ja gondolin yläpää'};
+const WALK={'Levi Glacier':'alle 200 m','Zero Point -huoneistot':'alle 200 m','Bear Lodge / Karhupirtti':'300 m','Skistar Levi Centre':'750 m'};
+const SIDE_EN={Eturinteet:'Front',Pohjoisrinteet:'North',Itärinteet:'East',Etelärinteet:'South',Länsirinteet:'West'};
+const CATN={lapset:'Lapsille',ruoka:'Ravintolat ja kahvilat',kauppa:'Kaupat',vuokraamo:'Välinevuokraus',palvelu:'Muut palvelut',hotelli:'Hotellit'};
+const m=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' km':Math.round(v/10)*10+' m';
+const prog=$('#prog');
+let EN=location.hash==='#en'||/[?&]lang=en\b/.test(location.search);
+const X={'Koko tunturi':'Whole fell','Majoitukset':'Stays','Rinteet':'Slopes','Hissit':'Lifts','Palvelut':'Services','Vihreä':'Green','Sininen':'Blue','Punainen':'Red','Musta':'Black','Eturinteeseen kävellen':'Walk to the front slope','Lähin kauppa':'Nearest grocery store','alle 200 m':'under 200 m','Puoli':'Side','Pituus':'Length','Pudotus':'Vertical drop','Lähin hissi':'Nearest lift','Valaistu':'Floodlit','Kyllä':'Yes','Kumparerinne':'Mogul slope','Nousu':'Vertical rise','Kapasiteetti':'Capacity','Paikkoja':'Seats','Matka-aika':'Ride time','Lämmitetty':'Heated','Tuulisuoja':'Bubble','Leville-majoitus':'Leville accommodation','Gondoli':'Gondola','Lähin rinne':'Nearest slope','Kauppa':'Grocery store','Aukiolo':'Opening hours','Lähin Leville-kohde':'Nearest Leville property','Verkkosivu →':'Website →','Hiihtolatu':'Cross-country trail','Katso ja varaa leville.netissä →':'View and book at leville.net →','Kartalla näkyy vain mallin alueelle osuva osa ladusta.':'Only the part of the trail inside the model area is shown.','Zero Point -huoneistot':'Zero Point apartments','Lasten ja aloittelijoiden alue · Etelärinteet / South':'Kids’ and beginners’ area · South slopes',
+'Vihreä · erittäin helppo':'Green · very easy','Sininen · helppo':'Blue · easy','Punainen · vaativa':'Red · intermediate','Musta · erittäin vaativa':'Black · advanced',
+'Kylän puoli, Zero Point ja eturinteiden hissit':'Village side, Zero Point and the front slope lifts','Levi Six ja pohjoisen rinteet':'Levi Six and the north slopes','Utsuvaaran ja Sammun suunta':'Towards Utsuvaara and Sammu','South ja Sunny Express, aurinkoinen puoli':'South and Sunny Express, the sunny side','Levi West ja gondolin yläpää':'Levi West and the top of the gondola',
+'Ravintola':'Restaurant','Kahvila':'Café','Baari':'Bar','Pubi':'Pub','Pikaruoka':'Fast food','Yökerho':'Nightclub','Ruokakauppa':'Supermarket','Lähikauppa':'Convenience store','Alko':'Alko (state liquor store)','Urheilu- ja vuokraamo':'Sports shop & rental','Välinevuokraamo':'Ski rental','Moottorikelkkavuokraamo':'Snowmobile rental','Apteekki':'Pharmacy','Lääkäriasema':'Medical centre','Lääkäri':'Doctor','Info':'Tourist info','Kylpylä':'Spa','Tapahtumakeskus':'Event centre','Kappeli':'Chapel','Pankkiautomaatti':'ATM','Huoltoasema':'Petrol station','Kuntosali':'Gym','Hotelli':'Hotel',
+'RAVINTOLAT JA KAHVILAT':'RESTAURANTS AND CAFÉS','KAUPAT':'SHOPS','VÄLINEVUOKRAUS':'SKI RENTAL','MUUT PALVELUT':'OTHER SERVICES','HOTELLIT':'HOTELS','LAPSILLE':'FOR KIDS','Mattohissi':'Magic carpet'};
+const RX=[[/Eturinteet · Front|Eturinteet/g,'Front slopes'],[/Pohjoisrinteet · North|Pohjoisrinteet/g,'North slopes'],[/Itärinteet · East|Itärinteet/g,'East slopes'],[/Etelärinteet · South|Etelärinteet/g,'South slopes'],[/Länsirinteet · West|Länsirinteet/g,'West slopes'],[/ETURINTEET/g,'FRONT SLOPES'],[/POHJOISRINTEET/g,'NORTH SLOPES'],[/ITÄRINTEET/g,'EAST SLOPES'],[/ETELÄRINTEET/g,'SOUTH SLOPES'],[/LÄNSIRINTEET/g,'WEST SLOPES'],
+[/^Rinnenumero /,'Slope number '],[/^Rinne /,'Slope '],[/^1 huoneistoa/,'1 apartment'],[/(\d+) huoneistoa/,'$1 apartments'],[/rinteeseen alle /,'to slope under '],[/rinteeseen /,'to slope '],[/ hlö\/h/,' people/h'],[/ hlö/,' guests'],[/Hirsihuvila/,'Log villa'],[/(\d),(\d) km/g,'$1.$2 km'],[/^Tuolihissi/,'Chairlift'],[/^Ankkurihissi/,'T-bar'],[/^Sompahissi/,'Platter lift'],[/^Gondoli( ·|$)/,'Gondola$1'],[/LEVILLEN MAJOITUKSET · (\d+) KOHDETTA/,'LEVILLE ACCOMMODATION · $1 UNITS'],[/ \(sauna\)/,' (sauna)']];
+const tx=s=>{if(!EN)return s;const k=s.trim();if(!k)return s;if(X[k])return s.replace(k,X[k]);for(const[r,v]of RX)s=s.replace(r,v);for(const u in X)if(u===u.toUpperCase()&&s.includes(u+' ·'))s=s.replace(u,X[u]);return s};
+function trDom(el){if(!EN||!el)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=tx(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}
+const ST={'.sub':['Pyöritä ja zoomaa tunturia. Napauta rinnettä, hissiä tai kohdetta.','Rotate and zoom the fell. Tap a slope, a lift or a place.'],'#hint':['Vedä: pyöritä · Oikea painike / kaksi sormea: siirrä · Rulla: zoomaa','Drag: rotate · Right button / two fingers: pan · Wheel: zoom'],'#ladut':['<span></span>Hiihtoladut','<span></span>Ski trails'],'footer':[null,'Slopes, lifts and services © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · elevation model Mapzen Terrain Tiles · heights exaggerated 1.5×<br><b>This is not the official Levi piste map.</b> It is meant to illustrate where places and accommodation are located in Levi.']};
+function applyLang(){document.documentElement.lang=EN?'en':'fi';for(const k in ST){const e=$(k);if(ST[k][0]===null)ST[k][0]=e.innerHTML;e.innerHTML=ST[k][EN?1:0]}$('#lang').textContent=EN?'FI':'EN';$('#compass').setAttribute('aria-label',EN?'Face north':'Kohdista pohjoiseen');
+ if(!D)return;D.own.forEach(o=>{if(o.lab){o.lab.e.querySelector('b').textContent=tx(o.name);o.lab.bw=0}});buildSides();renderTabs();renderList();if(sel)select(sel.kind,sel.o,false);dirty=true}
+let D,hgt,F,cx,cy,hb,scene,cam,ren,ctl,labels=[],sel=null,selMesh=null,tab='own',sideF=null,diffF=new Set([0,1,2,3]),dirty=true;
+
+function H(x,y){const c=(x-F.x0)/F.step,r=(F.y1-y)/F.step;const c0=Math.max(0,Math.min(F.gx-2,Math.floor(c))),r0=Math.max(0,Math.min(F.gy-2,Math.floor(r)));const fc=Math.min(1,Math.max(0,c-c0)),fr=Math.min(1,Math.max(0,r-r0));const i=r0*F.gx+c0;return(hgt[i]*(1-fc)*(1-fr)+hgt[i+1]*fc*(1-fr)+hgt[i+F.gx]*(1-fc)*fr+hgt[i+F.gx+1]*fc*fr)/10}
+const W3=(x,y,up=0)=>new THREE.Vector3(x-cx,(H(x,y)-hb)*EX+up,-(y-cy));
+
+async function getJSON(url){const r=await fetch(url);const rd=r.body.getReader();let n=0,ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;prog.textContent='Ladataan aineistoa… '+(n/1e6).toFixed(1)+' Mt'}return JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()))}
+
+async function init(){
+ D=await getJSON('levi.json');F=D.frame;
+ const b=atob(D.h),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);hgt=new Uint16Array(u.buffer);
+ cx=(F.x0+F.x1)/2;cy=(F.y0+F.y1)/2;hb=200;
+ prog.textContent='Ladataan maastokuvaa…';
+ const ldT=u=>new Promise((ok,no)=>new THREE.TextureLoader().load(u,ok,undefined,no));
+ const tex=await ldT('maasto.webp');prog.textContent='Ladataan kylän tarkkaa kuvaa…';const texK=await ldT('kyla.webp');
+ const st=$('#stage');
+ ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));st.appendChild(ren.domElement);
+ scene=new THREE.Scene();scene.fog=new THREE.Fog(0xdfe9f1,9000,16000);
+ cam=new THREE.PerspectiveCamera(40,1,15,40000);
+ tex.anisotropy=ren.capabilities.getMaxAnisotropy();tex.encoding=THREE.sRGBEncoding;ren.outputEncoding=THREE.sRGBEncoding;
+ // terrain
+ const n=F.gx*F.gy,pos=new Float32Array(n*3),uv=new Float32Array(n*2);
+ for(let r=0;r<F.gy;r++)for(let c=0;c<F.gx;c++){const i=r*F.gx+c,x=F.x0+c*F.step,y=F.y1-r*F.step;pos[i*3]=x-cx;pos[i*3+1]=(hgt[i]/10-hb)*EX;pos[i*3+2]=-(y-cy);uv[i*2]=c/(F.gx-1);uv[i*2+1]=1-r/(F.gy-1)}
+ const idx=new Uint32Array((F.gx-1)*(F.gy-1)*6);let k=0;
+ for(let r=0;r<F.gy-1;r++)for(let c=0;c<F.gx-1;c++){const a=r*F.gx+c,b2=a+1,d=a+F.gx,e=d+1;idx.set([a,d,b2,b2,d,e],k);k+=6}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+ scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex})));
+ // village: finer mesh + 4x sharper texture, edges faded into the base map
+ {const[vx0,vx1,vy0,vy1]=D.vbox,st=6,nx=Math.round((vx1-vx0)/st)+1,ny=Math.round((vy1-vy0)/st)+1,P=new Float32Array(nx*ny*3),U=new Float32Array(nx*ny*2),C=new Float32Array(nx*ny*4);
+  for(let r=0;r<ny;r++)for(let c=0;c<nx;c++){const i=r*nx+c,x=vx0+c*st,y=vy1-r*st;P[i*3]=x-cx;P[i*3+1]=(H(x,y)-hb)*EX+.5;P[i*3+2]=-(y-cy);U[i*2]=c/(nx-1);U[i*2+1]=1-r/(ny-1);const e=Math.min(x-vx0,vx1-x,y-vy0,vy1-y);C[i*4]=C[i*4+1]=C[i*4+2]=1;C[i*4+3]=Math.min(1,e/70)}
+  const I=new Uint32Array((nx-1)*(ny-1)*6);let q=0;for(let r=0;r<ny-1;r++)for(let c=0;c<nx-1;c++){const a=r*nx+c,b2=a+1,d=a+nx,e=d+1;I.set([a,d,b2,b2,d,e],q);q+=6}
+  const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.BufferAttribute(P,3));vg.setAttribute('uv',new THREE.BufferAttribute(U,2));vg.setAttribute('color',new THREE.BufferAttribute(C,4));vg.setIndex(new THREE.BufferAttribute(I,1));vg.computeVertexNormals();
+  texK.anisotropy=ren.capabilities.getMaxAnisotropy();texK.encoding=THREE.sRGBEncoding;
+  const vm=new THREE.Mesh(vg,new THREE.MeshLambertMaterial({map:texK,vertexColors:true,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,depthWrite:false}));vm.renderOrder=1;scene.add(vm)}
+ // 3D buildings: snowy roofs, timber or light walls
+ {const pos=[],col=[];const WALL=[[.80,.78,.75],[.50,.37,.29]],ROOF=[.97,.98,1];
+  const push=(a,b,c,k)=>{pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);for(let i=0;i<3;i++)col.push(k[0],k[1],k[2])};
+  for(const B of D.blds){const hm=B[0],kd=B[1],pts=[];for(let i=2;i<B.length;i+=2)pts.push([B[i],B[i+1]]);
+   let lo=1e9,hi=-1e9;for(const p of pts){const z=H(p[0],p[1]);if(z<lo)lo=z;if(z>hi)hi=z}
+   const yb=(lo-hb)*EX-1,yt=(hi-hb)*EX+hm*1.25;const v=pts.map(p=>new THREE.Vector2(p[0],p[1]));if(THREE.ShapeUtils.isClockWise(v))v.reverse();
+   const n=v.length,T=v.map(p=>new THREE.Vector3(p.x-cx,yt,-(p.y-cy))),Bt=v.map(p=>new THREE.Vector3(p.x-cx,yb,-(p.y-cy)));
+   const sh=.86+.14*((pts[0][0]*7+pts[0][1]*13)%10)/10,wc=WALL[kd].map(c=>c*sh);
+   for(let i=0;i<n;i++){const j=(i+1)%n;push(Bt[i],Bt[j],T[j],wc);push(Bt[i],T[j],T[i],wc)}
+   for(const f of THREE.ShapeUtils.triangulateShape(v,[]))push(T[f[0]],T[f[1]],T[f[2]],ROOF)}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.computeVertexNormals();
+  const bm=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));bm.renderOrder=2;scene.add(bm)}
+ // skirt base
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8090a0,.78));const sun=new THREE.DirectionalLight(0xfff4e6,.42);sun.position.set(-3000,4000,-2000);scene.add(sun);
+ // lifts as cables
+ const cab=new THREE.MeshBasicMaterial({color:0x1b2530});
+ D.lifts.forEach(L=>{const up=L.kind==='magic_carpet'?1:(L.kind==='t-bar'||L.kind==='platter'?7:14);const pts=[];for(let s=0;s<L.g.length-1;s++){const[a,b3]=[L.g[s],L.g[s+1]];const len=Math.hypot(b3[0]-a[0],b3[1]-a[1]),st2=Math.max(1,Math.round(len/40));for(let t=0;t<st2;t++){const f=t/st2;pts.push(W3(a[0]+(b3[0]-a[0])*f,a[1]+(b3[1]-a[1])*f,up))}}pts.push(W3(...L.g.at(-1),up));
+  L.pts=pts;const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),L.kind==='gondola'?4:3,5),cab);tube.userData={t:'lift',o:L};scene.add(tube);L.mesh=tube;
+  [pts[0],pts.at(-1)].forEach(p=>{const s=new THREE.Mesh(new THREE.BoxGeometry(22,16,22),cab);s.position.copy(p).y-=up-8;scene.add(s)})});
+ // camera
+ ren.setClearColor(0,0);
+ ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.38;ctl.minDistance=120;ctl.maxDistance=14000;ctl.screenSpacePanning=false;
+ ctl.addEventListener('change',()=>dirty=true);
+ buildLabels();buildUI();resize();addEventListener('resize',resize);
+ flySide(null,true);toggleLadut();
+ $('#loader').style.opacity=0;setTimeout(()=>$('#loader').remove(),600);
+ loop();
+}
+function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;const pn=$('#panel').getBoundingClientRect();if(w>760)cam.setViewOffset(w+pn.right,h,0,0,w,h);else cam.setViewOffset(w,h+pn.height,0,pn.height,w,h);cam.updateProjectionMatrix();L_reset();dirty=true}
+function L_reset(){labels.forEach(L=>{L.bw=0;L.bh=0})}
+
+// ---------- labels ----------
+function addLabel(kind,html,cls,p,o,pri){const e=document.createElement('div');e.className='lb '+cls;e.innerHTML=html;$('#labels').appendChild(e);const L={e,p,o,kind,pri};e.addEventListener('click',ev=>{ev.stopPropagation();select(kind,o,true)});labels.push(L);o.lab=L;return L}
+function buildLabels(){
+ D.own.forEach(o=>addLabel('own',`<b>${esc(o.name)}</b><i></i><u></u>`,'own',W3(o.x,o.y,16),o,100));
+ D.lifts.forEach(L=>{if(L.kind==='magic_carpet')return;const p=L.pts[Math.floor(L.pts.length*0.55)].clone();p.y+=6;addLabel('lift',esc((L.ref&&!L.name.includes(L.ref)?L.ref+' · ':'')+L.name),'lift',p,L,60)});
+ D.pistes.forEach(P=>{let best=P.segs[0];P.segs.forEach(s=>{if(s.length>best.length)best=s});const q=best[Math.floor(best.length/2)];if(!P.ref&&!P.name)return;addLabel('piste',esc(P.name||P.ref),'pst d'+P.diff,W3(q[0],q[1],5),P,P.name?55:40)});
+ const ic={lapset:'L',ruoka:'R',kauppa:'K',vuokraamo:'V',palvelu:'i',hotelli:'H'};
+ D.pois.forEach(q=>addLabel('poi',`<s class="c-${q.cat}">${ic[q.cat]}</s><span>${esc(q.name)}</span>`,'poi'+(q.cat==='lapset'?' kid':''),W3(q.x,q.y,2),q,q.cat==='lapset'?58:q.cat==='kauppa'?35:25));
+ D.trails.forEach(t=>addLabel('latu',esc(t.name),'latu',W3(t.x,t.y,6),t,50));
+ labels.sort((a,b)=>b.pri-a.pri);
+}
+const v3=new THREE.Vector3();
+function placeLabels(){
+ const w=innerWidth,h=innerHeight,boxes=[],dist=cam.position.distanceTo(ctl.target);
+ const pnl=$('#panel').getBoundingClientRect();
+ for(const L of labels){
+  let show=true;const o=L.o;
+  if(L.kind==='piste'){show=(sideF?o.side===sideF:dist<4200)&&diffF.has(Math.min(3,o.diff))||sel&&sel.o===o}
+  if(L.kind==='latu')show=ladutOn;
+  if(L.kind==='poi'&&o.cat==='lapset')show=true;else if(L.kind==='poi'){show=dist<3200||(tab==='poi')||sel&&sel.o===o}
+  if(L.kind==='lift'&&sideF&&o.side!==sideF&&!(sel&&sel.o===o))show=dist<2500;
+  if(show){v3.copy(L.p).project(cam);if(v3.z>1||v3.x<-1.1||v3.x>1.1||v3.y<-1.1||v3.y>1.1)show=false}
+  if(!show){L.e.classList.add('off');continue}
+  const x=(v3.x+1)/2*w,y=(1-v3.y)/2*h;
+  L.e.classList.remove('off');
+  const bw=L.bw||(L.bw=L.e.offsetWidth||60),bh=L.bh||(L.bh=L.e.offsetHeight||18);
+  let bx=x-bw/2,by=L.kind==='own'?y-bh:y-bh/2;
+  const isSel=sel&&sel.o===o||o.cat==='lapset';
+  if(L.kind==='own'&&!isSel){const hit=boxes.some(b=>bx<b[2]&&bx+bw>b[0]&&by<b[3]&&by+bh>b[1]);L.e.classList.toggle('small',hit);if(hit){by=y-6;bx=x-6}}
+  if(L.kind!=='own'&&!isSel){
+   const hit=boxes.some(b=>bx<b[2]&&bx+bw>b[0]&&by<b[3]&&by+bh>b[1]);
+   if(hit){if(L.kind==='poi'){L.e.classList.add('small');L.bw=0;bx=x-9;}else{L.e.classList.add('off');continue}}else if(L.kind==='poi'&&L.e.classList.contains('small')&&dist<1800){L.e.classList.remove('small');L.bw=0}
+  }
+  const sm=L.e.classList.contains('small');boxes.push([bx,by,bx+(sm?14:bw),by+(sm&&L.kind==='own'?12:bh)]);
+  L.e.style.transform=`translate(${bx|0}px,${by|0}px)`;L.e.style.zIndex=isSel?50:L.pri;
+ }
+}
+
+// ---------- camera moves ----------
+let fly=null,ladutOn=false,ladutMesh=null;
+function buildLadut(){const pos=[],idx=[];const w=3;for(const l of D.ladut){const pts=drape(l.g,3.5);let base=pos.length/3;for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let nx=-(b.z-a.z),nz=b.x-a.x;const n=Math.hypot(nx,nz)||1;nx*=w/n;nz*=w/n;const p=pts[i];pos.push(p.x+nx,p.y,p.z+nz,p.x-nx,p.y,p.z-nz);if(i){const k=base+i*2;idx.push(k-2,k-1,k,k,k-1,k+1)}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);ladutMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xc2189b,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));ladutMesh.renderOrder=3;scene.add(ladutMesh)}
+function toggleLadut(){ladutOn=!ladutOn;if(ladutOn&&!ladutMesh)buildLadut();if(ladutMesh)ladutMesh.visible=ladutOn;$('#ladut').setAttribute('aria-pressed',ladutOn);dirty=true}
+function flyTo(target,pos,ms=1100){fly={t0:performance.now(),ms,fT:ctl.target.clone(),fP:cam.position.clone(),tT:target,tP:pos}}
+function flySide(side,instant){
+ const S=F.summit;let tx,ty,b,dist=7600,hh=3400;
+ const pts=side?D.pistes.filter(p=>p.side===side).flatMap(p=>p.segs.flat()):null;
+ if(side){tx=pts.reduce((a,p)=>a+p[0],0)/pts.length;ty=pts.reduce((a,p)=>a+p[1],0)/pts.length;b=Math.atan2(tx-S[0],ty-S[1]);dist=3300;hh=1900}
+ else{tx=S[0]-900;ty=S[1]+1100;b=-0.72;dist=5200;hh=2900}
+ const kf=innerWidth<=760?1.7:1;dist*=kf;hh*=kf;
+ const T=W3(tx,ty),P=new THREE.Vector3(T.x+Math.sin(b)*dist,T.y+hh,T.z-Math.cos(b)*dist);
+ if(instant){cam.position.copy(P);ctl.target.copy(T);ctl.update()}else flyTo(T,P);
+}
+function flyPoint(x,y,d=1300){const T=W3(x,y);const off=cam.position.clone().sub(ctl.target);off.y=0;off.setLength(d*0.8);flyTo(T,T.clone().add(off).setY(T.y+d*0.75))}
+function loop(){requestAnimationFrame(loop);
+ if(fly){let f=Math.min(1,(performance.now()-fly.t0)/fly.ms);const e=f<.5?4*f*f*f:1-(-2*f+2)**3/2;ctl.target.lerpVectors(fly.fT,fly.tT,e);cam.position.lerpVectors(fly.fP,fly.tP,e);dirty=true;if(f>=1)fly=null}
+ ctl.update();
+ if(dirty){ren.render(scene,cam);placeLabels();const a=Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z);$('#compass svg').style.transform=`rotate(${a}rad)`;dirty=false}
+}
+
+// ---------- picking ----------
+const ray=new THREE.Raycaster();let down=null;
+function groundHit(ev){const r=ren.domElement.getBoundingClientRect();ray.setFromCamera({x:(ev.clientX-r.left)/r.width*2-1,y:-(ev.clientY-r.top)/r.height*2+1},cam);
+ const o=ray.ray.origin,d=ray.ray.direction;for(let t=0;t<30000;t+=8){const px=o.x+d.x*t,py=o.y+d.y*t,pz=o.z+d.z*t;const x=px+cx,y=-pz+cy;if(x<F.x0||x>F.x1||y<F.y0||y>F.y1){if(t>2000&&py<0)return null;continue}if(py<=(H(x,y)-hb)*EX)return[x,y]}return null}
+function segD(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((px-a[0])*dx+(py-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
+function nearest(x,y){let best=null,bd=1e9;const tol=Math.max(25,cam.position.distanceTo(ctl.target)/90);
+ D.lifts.forEach(L=>{for(let i=0;i<L.g.length-1;i++){const d=segD(x,y,L.g[i],L.g[i+1])*1.3;if(d<bd){bd=d;best=['lift',L]}}});
+ D.pistes.forEach(P=>P.segs.forEach(s=>{for(let i=0;i<s.length-1;i++){const d=segD(x,y,s[i],s[i+1]);if(d<bd){bd=d;best=['piste',P]}}}));
+ return bd<tol?best:null}
+addEventListener('DOMContentLoaded',()=>{});
+document.addEventListener('pointerdown',e=>{if(e.target===ren?.domElement)down=[e.clientX,e.clientY]});
+document.addEventListener('pointerup',e=>{if(!down||e.target!==ren.domElement)return;const mv=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(mv>6)return;const p=groundHit(e);if(!p)return;const n=nearest(...p);if(n)select(n[0],n[1],false);else clearSel()});
+
+// ---------- selection ----------
+function clearSel(){if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');sel=null;if(selMesh){scene.remove(selMesh);selMesh=null}$('#card').classList.remove('on');renderList();dirty=true}
+function drape(s,up){const pts=[];for(let i=0;i<s.length-1;i++){const a=s[i],b=s[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(len/12));for(let t=0;t<n;t++)pts.push(W3(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n,up))}pts.push(W3(...s.at(-1),up));return pts}
+function select(kind,o,fly){
+ if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');if(selMesh){scene.remove(selMesh);selMesh=null}
+ sel={kind,o};if(o.lab)o.lab.e.classList.add('sel');
+ let cxp,cyp,html='';
+ if(kind==='piste'){
+  const grp=new THREE.Group();o.segs.forEach(s=>{if(s.length<2)return;const p=drape(s,5);grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),p.length*2,7,6),new THREE.MeshBasicMaterial({color:DCOL[o.diff]})));grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(v=>v.clone().setY(v.y-1))),p.length*2,11,6),new THREE.MeshBasicMaterial({color:0xffd400})))});selMesh=grp;
+  const all=o.segs.flat();cxp=all.reduce((a,p)=>a+p[0],0)/all.length;cyp=all.reduce((a,p)=>a+p[1],0)/all.length;
+  html=`<div class="k"><span class="tag d${o.diff}"></span>${esc(DIFF[o.diff])}</div><h2>${esc(o.name||('Rinne '+o.ref))}</h2>${o.name&&o.ref?`<div class="k">Rinnenumero ${esc(o.ref)}</div>`:''}<dl><dt>Puoli</dt><dd>${esc(o.side)}</dd><dt>Pituus</dt><dd>${m(o.len)}</dd><dt>Pudotus</dt><dd>${Math.round((o.top-o.bot)*1)} m</dd><dt>Lähin hissi</dt><dd>${esc(o.lift)}</dd>${o.lit?'<dt>Valaistu</dt><dd>Kyllä</dd>':''}${o.mog?'<dt>Kumparerinne</dt><dd>Kyllä</dd>':''}</dl>`;
+ }else if(kind==='lift'){
+  selMesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(o.pts),o.pts.length*2,8,6),new THREE.MeshBasicMaterial({color:0xffd400}));
+  const mid=o.g[Math.floor(o.g.length/2)];cxp=mid[0];cyp=mid[1];
+  html=`<div class="k">${esc(o.type)}${o.ref?' · '+esc(o.ref):''}</div><h2>${esc(o.name)}</h2><dl><dt>Puoli</dt><dd>${esc(o.side)}</dd><dt>Pituus</dt><dd>${m(o.len)}</dd><dt>Nousu</dt><dd>${o.top-o.bot} m</dd>${o.cap?`<dt>Kapasiteetti</dt><dd>${esc(o.cap)} hlö/h</dd>`:''}${o.occ?`<dt>Paikkoja</dt><dd>${esc(o.occ)}</dd>`:''}${o.dur?`<dt>Matka-aika</dt><dd>${esc(o.dur)} min</dd>`:''}${o.heat==='yes'?'<dt>Lämmitetty</dt><dd>Kyllä</dd>':''}${o.bubble==='yes'?'<dt>Tuulisuoja</dt><dd>Kyllä</dd>':''}</dl>`;
+ }else if(kind==='latu'){
+  cxp=o.x;cyp=o.y;html=`<div class="k"><span class="tag" style="background:#c2189b"></span>Hiihtolatu</div><h2>${esc(o.name)}</h2><dl>${o.dist?`<dt>Pituus</dt><dd>${esc(o.dist)} km</dd>`:''}</dl><div class="k" style="margin-top:6px">Kartalla näkyy vain mallin alueelle osuva osa ladusta.</div>`;
+ }else if(kind==='own'){
+  cxp=o.x;cyp=o.y;
+  html=`<div class="k" style="color:var(--own);font-weight:600">Leville-majoitus</div><h2>${esc(o.name)}</h2><div class="k">${esc(o.addr)}, Sirkka</div><dl>${WALK[o.name]?`<dt>Eturinteeseen kävellen</dt><dd>${WALK[o.name]}</dd>`:''}<dt>Lähin hissi</dt><dd>${esc(o.lifts[0].n)}</dd><dt>Lähin kauppa</dt><dd>${esc(o.shop.n)}</dd></dl><ul>${o.units.map(u=>`<li>${esc(u)}</li>`).join('')}</ul><p style="margin:8px 0 0"><a href="${esc(o.url)}" target="_blank" rel="noopener">Katso ja varaa leville.netissä →</a></p>`;
+ }else{
+  cxp=o.x;cyp=o.y;
+  const near=D.own.map(a=>[Math.hypot(a.x-o.x,a.y-o.y),a.name]).sort((a,b)=>a[0]-b[0])[0];
+  html=`<div class="k"><span class="tag c-${o.cat}"></span>${esc(o.sub)}</div><h2>${esc(o.name)}</h2><dl>${o.hours?`<dt>Aukiolo</dt><dd>${esc(o.hours)}</dd>`:''}<dt>Lähin Leville-kohde</dt><dd>${esc(near[1])}</dd></dl>${/^https?:\/\//.test(o.web)?`<p style="margin:8px 0 0"><a href="${esc(o.web)}" target="_blank" rel="noopener">Verkkosivu →</a></p>`:''}`;
+ }
+ if(selMesh)scene.add(selMesh);
+ $('#card').innerHTML='<button id="x" aria-label="Sulje">×</button>'+html;trDom($('#card'));$('#card').classList.add('on');$('#x').onclick=clearSel;
+ if(fly)flyPoint(cxp,cyp,(kind==='latu'?2600:kind==='piste'||kind==='lift'?Math.max(1400,(o.len||0)*1.1):1200)*(innerWidth<=760?1.5:1));
+ if(innerWidth<=760&&$('#panel').classList.contains('min')){$('#panel').classList.remove('min');setTimeout(resize,30)}
+ $('#card').scrollIntoView({block:'nearest'});renderList();dirty=true;
+}
+
+// ---------- UI ----------
+function buildUI(){
+ buildSides();
+ $('#sides').onclick=e=>{const b=e.target.closest('button');if(!b)return;sideF=b.dataset.s||null;$('#sides').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));flySide(sideF);if(tab==='own'&&sideF)tab='piste';renderTabs();renderList();dirty=true};
+ renderTabs();renderList();
+ $('#compass').onclick=()=>{const T=ctl.target.clone(),d=cam.position.distanceTo(T),h=cam.position.y-T.y,r=Math.sqrt(Math.max(0,d*d-h*h));flyTo(T,new THREE.Vector3(T.x,cam.position.y,T.z+r),700)};
+ $('#ladut').onclick=toggleLadut;
+ $('#lang').onclick=()=>{EN=!EN;try{history.replaceState(null,'',EN?'#en':'#fi')}catch(e){}applyLang()};
+ $('#grab').onclick=()=>{$('#panel').classList.toggle('min');setTimeout(resize,30)};
+}
+function buildSides(){$('#sides').innerHTML=`<button data-s="" class="${sideF?'':'on'}">Koko tunturi</button>`+SIDES.map(s=>`<button data-s="${s}" class="${sideF===s?'on':''}">${s} · ${SIDE_EN[s]}</button>`).join('');trDom($('#sides'))}
+function renderTabs(){const T=[['own','Majoitukset'],['piste','Rinteet'],['lift','Hissit'],['poi','Palvelut']];$('#tabs').innerHTML=T.map(([k,n])=>`<button data-t="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');trDom($('#tabs'));$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderList();dirty=true}}
+function item(kind,i,sw,title,small,right){const on=sel&&sel.kind===kind&&sel.o===(kind==='own'?D.own:kind==='lift'?D.lifts:kind==='piste'?D.pistes:D.pois)[i];return`<button class="it" data-k="${kind}" data-i="${i}" ${on?'style="background:var(--chip)"':''}>${sw}<span class="m"><b>${esc(title)}</b>${small?`<small>${esc(small)}</small>`:''}</span><span class="r">${esc(right||'')}</span></button>`}
+function renderList(){
+ let h='';
+ if(tab==='own'){
+  h=`<div class="grp">LEVILLEN MAJOITUKSET · ${D.own.reduce((a,o)=>a+o.units.length,0)} KOHDETTA</div>`+D.own.map((o,i)=>item('own',i,'<span class="sw own"></span>',o.name,`${o.units.length} huoneistoa · ${o.addr}`,WALK[o.name]?'rinteeseen '+WALK[o.name]:'')).join('');
+ }else if(tab==='piste'){
+  h=`<div class="chips">${[0,1,2,3].map(d=>`<button data-d="${d}" class="${diffF.has(d)?'on':''}"><span class="tag d${d}" style="margin-right:4px"></span>${['Vihreä','Sininen','Punainen','Musta'][d]}</button>`).join('')}</div>`;
+  for(const s of SIDES){if(sideF&&s!==sideF)continue;const ps=D.pistes.map((p,i)=>[p,i]).filter(([p])=>p.side===s&&diffF.has(Math.min(3,p.diff))&&(p.ref||p.name)).sort((a,b)=>(a[0].ref||'').localeCompare(b[0].ref||'',void 0,{numeric:true}));if(!ps.length)continue;
+   h+=`<div class="grp">${s.toUpperCase()} · ${ps.length}</div><div class="k" style="padding:0 16px 4px;color:var(--mute);font-size:13px">${SIDE_INFO[s]}</div>`+ps.map(([p,i])=>item('piste',i,`<span class="sw d${p.diff}"></span>`,p.name||('Rinne '+p.ref),(p.name&&p.ref?p.ref+' · ':'')+p.lift,m(p.len))).join('')}
+ }else if(tab==='lift'){
+  for(const s of SIDES){if(sideF&&s!==sideF)continue;const ls=D.lifts.map((p,i)=>[p,i]).filter(([p])=>p.side===s);if(!ls.length)continue;h+=`<div class="grp">${s.toUpperCase()}</div>`+ls.map(([L,i])=>item('lift',i,'<span class="sw lift"></span>',L.name,L.type+(L.ref?' · '+L.ref:''),m(L.len))).join('')}
+ }else{
+  for(const c of Object.keys(CATN)){const ps=D.pois.map((p,i)=>[p,i]).filter(([p])=>p.cat===c).sort((a,b)=>a[0].name.localeCompare(b[0].name,'fi'));if(!ps.length)continue;h+=`<div class="grp">${CATN[c].toUpperCase()} · ${ps.length}</div>`+ps.map(([q,i])=>item('poi',i,`<span class="sw c-${q.cat}" style="border-radius:50%"></span>`,q.name,q.sub)).join('')}
+ }
+ $('#list').innerHTML=h;trDom($('#list'));
+ $('#list').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const v=+d.dataset.d;diffF.has(v)?diffF.delete(v):diffF.add(v);if(!diffF.size)diffF.add(v);renderList();dirty=true;return}const b=e.target.closest('.it');if(!b)return;const k=b.dataset.k,arr=k==='own'?D.own:k==='lift'?D.lifts:k==='piste'?D.pistes:D.pois;select(k,arr[+b.dataset.i],true)};
+}
+applyLang();if(EN){$('#loader div').firstChild.nodeValue='Loading Levi';prog.textContent='Fetching terrain and slopes…'}
+init().then(applyLang).catch(err=>{prog.textContent='Lataus epäonnistui: '+err.message;console.error(err)});
+}
+</script>
+</body>
+</html>

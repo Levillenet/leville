@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { Link } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SeoMeta from "@/components/SeoMeta";
@@ -370,6 +371,11 @@ const LeviInteractiveMap = () => {
           </h1>
           <p className="text-muted-foreground max-w-2xl">
             Click two points on the map to compare distances, estimated taxi fares and walking times. Click on our accommodations to book directly.
+          </p>
+          <p className="mt-3">
+            <Link to="/en/levi-3d-map" className="text-primary underline underline-offset-4 font-medium hover:text-primary/80">
+              See also the Levi 3D map
+            </Link>
           </p>
         </section>
 

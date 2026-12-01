@@ -284,6 +284,8 @@ export const SITEMAP_ROUTES: SitemapRoute[] = [
   { path: "/activities/canoeing-and-sup-levi", lang: "en", priority: 0.7, changefreq: "monthly", altGroup: "aktiviteetit-melonta-ja-sup-levi" },
   { path: "/opas/paras-aika-vierailla-levilla", lang: "fi", priority: 0.7, changefreq: "monthly" },
   { path: "/levi-map", lang: "fi", priority: 0.7, changefreq: "monthly" },
+  { path: "/levi/3d-kartta", lang: "fi", priority: 0.7, changefreq: "monthly", altGroup: "levi-3d-kartta" },
+  { path: "/en/levi-3d-map", lang: "en", priority: 0.7, changefreq: "monthly", altGroup: "levi-3d-kartta" },
   { path: "/de/ratgeber/beste-zeit-nordlichter-levi", lang: "de", priority: 0.7, changefreq: "monthly", altGroup: "opas-paras-aika-revontulet-levi" },
   { path: "/sv/guide/basta-tiden-norrsken-levi", lang: "sv", priority: 0.7, changefreq: "monthly", altGroup: "opas-paras-aika-revontulet-levi" },
   { path: "/es/guia/mejor-momento-auroras-boreales-levi", lang: "es", priority: 0.7, changefreq: "monthly", altGroup: "opas-paras-aika-revontulet-levi" },

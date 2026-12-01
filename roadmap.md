@@ -35,3 +35,4 @@
 - [x] Part 2: exact-date check, find-alternatives (same length ±7 + Sat–Sat week, then longer stays up to 7 nights), A/B/C panel with period rows, new GA events, tests
 
 - [x] Korjaa WhatsApp-numero sesonkipikahaussa (wa.me/35844131313).
+- [x] Levi 3D map: static app in public/levi-3d, Levi3DMap component, /levi/3d-kartta + /en/levi-3d-map, link on /levi-map, sitemap entries.

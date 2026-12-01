@@ -5,6 +5,7 @@ interface HreflangTagsProps {
   currentPath: string;
   currentLang?: Language;
   customUrls?: Partial<Record<Language, string>>; // For pages with non-standard URL patterns
+  xDefaultLang?: Language; // Optional override for x-default (default: EN when available)
 }
 
 const baseUrl = "https://leville.net";
@@ -19,7 +20,7 @@ const toAbsoluteUrl = (value: string): string => {
   return `${baseUrl}${value}`;
 };
 
-const HreflangTags = ({ currentPath, currentLang = "fi", customUrls }: HreflangTagsProps) => {
+const HreflangTags = ({ currentPath, currentLang = "fi", customUrls, xDefaultLang }: HreflangTagsProps) => {
   const allLanguages: Language[] = ["fi", "en", "sv", "de", "es", "fr", "nl"];
 
   const hreflangCodes: Record<Language, string> = {
@@ -36,7 +37,9 @@ const HreflangTags = ({ currentPath, currentLang = "fi", customUrls }: HreflangT
   if (customUrls) {
     const availableLanguages = Object.keys(customUrls) as Language[];
     // x-default should point to EN, fallback to FI, then first available
-    const defaultLang = availableLanguages.includes("en")
+    const defaultLang = xDefaultLang && availableLanguages.includes(xDefaultLang)
+      ? xDefaultLang
+      : availableLanguages.includes("en")
       ? "en"
       : availableLanguages.includes("fi")
         ? "fi"

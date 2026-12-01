@@ -149,6 +149,7 @@ const HowNorthernLightsForm = lazy(() => import("./pages/guide/HowNorthernLights
 const NorthernLightsColorsExplained = lazy(() => import("./pages/guide/NorthernLightsColorsExplained"));
 const BestTimeToVisitLevi = lazy(() => import("./pages/guide/BestTimeToVisitLevi"));
 const LeviInteractiveMap = lazy(() => import("./pages/guide/LeviInteractiveMap"));
+const Levi3DMapPage = lazy(() => import("./pages/levi/Levi3DMap"));
 
 // Component map for dynamically registered SEO pages
 const seoComponentMap: Record<string, React.ComponentType<{ lang?: string }>> = {
@@ -731,6 +732,8 @@ const App = () => {
 
               {/* Interactive Map */}
               <Route path="/levi-map" element={<LeviInteractiveMap />} />
+              <Route path="/levi/3d-kartta" element={<Levi3DMapPage lang="fi" />} />
+              <Route path="/en/levi-3d-map" element={<Levi3DMapPage lang="en" />} />
 
               {/* ===== 200-ALIAS STATIC ROUTES (Northern Lights cluster) ===== */}
               {/* BestTimeNorthernLightsLevi - DE/SV/ES/FR/NL */}
