@@ -1,10 +1,11 @@
-import { Ban, CircleHelp } from 'lucide-react';
+import { Ban, CircleHelp, RefreshCw } from 'lucide-react';
 import { vaneDisplay, type VaneAxis } from '@/lib/vaneDirection';
 
-const verticalEnds = [[83, 18], [80, 31], [72, 46], [57, 61], [35, 69]];
-const horizontalEnds = [[12, 62], [28, 68], [48, 71], [68, 68], [84, 62]];
+// Bar endpoints traced from the MELCloud app's vane pickers (position 1 → 5).
+const verticalBars = [[43, 6, 80, 16], [39, 19, 71, 38], [31, 30, 57, 57], [20, 40, 38, 72], [7, 46, 17, 81]];
+const horizontalBars = [[24, 27, 7, 57], [36, 32, 27, 64], [48, 33, 48, 67], [61, 31, 70, 64], [72, 25, 89, 55]];
 
-/** Relative vane positions, not measured airflow angles. Decorative next to a text label. */
+/** Relative vane positions drawn like MELCloud, not measured airflow angles. Decorative next to a text label. */
 export default function VaneDirectionIcon({ axis, value, supported, compact = false, unknown = false }: {
   axis: VaneAxis;
   value: number | null;
@@ -13,33 +14,28 @@ export default function VaneDirectionIcon({ axis, value, supported, compact = fa
   unknown?: boolean;
 }) {
   const display = unknown ? { kind: 'unknown' as const } : vaneDisplay(axis, value, supported);
-  const size = compact ? 'h-8 w-10' : 'h-16 w-20';
+  const size = compact ? 'h-9 w-10' : 'h-[4.7rem] w-20';
   if (display.kind === 'none' || display.kind === 'unknown') {
     const Icon = display.kind === 'none' ? Ban : CircleHelp;
-    return <span aria-hidden="true" className={`${size} flex shrink-0 items-center justify-center text-muted-foreground`}><Icon className={compact ? 'h-4 w-4' : 'h-6 w-6'} /></span>;
+    return <span aria-hidden="true" className={`${size} flex shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground`}><Icon className={compact ? 'h-4 w-4' : 'h-6 w-6'} /></span>;
   }
-  const origin = axis === 'vertical' ? [25, 18] : [48, 18];
-  const ends = axis === 'vertical' ? verticalEnds : horizontalEnds;
-  return <svg aria-hidden="true" viewBox="0 0 96 80" className={`${size} shrink-0 overflow-visible`} fill="none">
-    {axis === 'vertical'
-      ? <rect x="4" y="6" width="21" height="12" rx="2" className="fill-muted stroke-muted-foreground" strokeWidth="1.5" />
-      : <rect x="24" y="5" width="48" height="12" rx="2" className="fill-muted stroke-muted-foreground" strokeWidth="1.5" />}
-    {ends.map(([x, y], index) => {
+  const bars = axis === 'vertical' ? verticalBars : horizontalBars;
+  return <svg aria-hidden="true" viewBox="0 0 96 90" className={`${size} shrink-0`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <rect width="96" height="90" rx="8" className="fill-muted" />
+    {bars.map(([x1, y1, x2, y2], index) => {
       const selected = display.kind === 'position' ? display.position === index + 1
         : display.kind === 'split' ? index === 0 || index === 4 : false;
-      const dx = x - origin[0], dy = y - origin[1];
-      const length = Math.hypot(dx, dy);
-      const ux = dx / length, uy = dy / length;
-      const arrow = `${x - 7 * ux + 3.5 * uy},${y - 7 * uy - 3.5 * ux} ${x},${y} ${x - 7 * ux - 3.5 * uy},${y - 7 * uy + 3.5 * ux}`;
-      return <g key={index} className={selected ? 'text-primary' : 'text-muted-foreground/25'} stroke="currentColor" strokeWidth={selected ? 3 : 1.5} strokeLinecap="round" strokeLinejoin="round">
-        <path d={`M ${origin[0]} ${origin[1]} L ${x} ${y}`} />
-        <polyline points={arrow} />
-      </g>;
+      return <line key={index} data-selected={selected} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth="6.5" stroke="currentColor"
+        className={selected ? 'text-primary' : 'text-muted-foreground/30'} />;
     })}
-    {display.kind === 'auto' && <text x="48" y="53" textAnchor="middle" className="fill-primary font-bold" fontSize="22">A</text>}
-    {display.kind === 'swing' && <g className="text-primary" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-      {axis === 'vertical' ? <><path d="M 80 21 Q 83 55 39 68" /><path d="m 76 27 4 -6 5 5 M 46 69 l -7 -1 3 -7" /></>
-        : <><path d="M 15 54 Q 48 83 81 54" /><path d="m 15 61 0 -7 7 1 M 74 55 l 7 -1 0 7" /></>}
+    {display.kind === 'auto' && <>
+      <circle cx="48" cy="46" r="19" className="fill-background" />
+      <RefreshCw x={35} y={33} width={26} height={26} className="text-primary" />
+    </>}
+    {display.kind === 'swing' && <g className="text-primary" stroke="currentColor" strokeWidth="3.5">
+      {axis === 'vertical'
+        ? <><path d="M 33 5 Q 30 27 6 36" /><path d="M 28 11 L 33 5 L 36 12 M 11 30 L 6 36 L 14 37" /></>
+        : <><path d="M 12 72 Q 48 92 84 72" /><path d="M 20 72 L 12 72 L 16 79 M 76 72 L 84 72 L 80 79" /></>}
     </g>}
   </svg>;
 }
