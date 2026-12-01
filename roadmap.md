@@ -1,6 +1,7 @@
 # Tehtävät
 - [x] Lisää pumppukohtainen puhallussuunnan palautus säädettävällä viiveellä; testaa asetusten tallennus ja palautussäännöt.
-- [ ] Varmista palautus yhdellä sovitulla oikealla pumpulla (odottaa käyttäjän pumppuvalintaa ja oletussuuntia).
+- [x] Ota B1–B4:n nykyiset puhallussuunnat oletuksiksi ja aktivoi 60 minuutin palautus; varmista tallennus hallintanäkymästä ja seuraava taustatarkistus.
+- [ ] Varmista fyysinen palautus muuttamalla koepumpun suuntaa tarkoituksella (odottaa erillistä lupaa; B-talon käyttöönotto ei edellytä tätä koetta).
 - [x] Yhtenäistä vahvistetut majoituskäytännöt tekoälytiedoissa, asiakaspalvelussa, hakukonetiedoissa ja kieliversioissa; tarkista sivulla.
 - [x] Lisää GA4-tagi, verkkotunnusten linkitys, SPA-sivukäynnit ja varaus-/sähköpostiklikkaukset suostumuksen taakse; testaa.
 - [x] Lisää FI/EN-suostumusbanneri, Consent Mode v2, 12 kuukauden valinta, evästeseloste ja mittauksen suostumusrajaukset; testaa.
