@@ -76,9 +76,17 @@ footer{font-size:11.5px;color:var(--mute);padding:8px 16px;border-top:1px solid 
 #hint{position:fixed;right:14px;bottom:14px;background:var(--panel);color:var(--mute);font-size:12.5px;padding:8px 12px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #compass{position:fixed;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18);border:0;cursor:pointer;display:grid;place-items:center}
 #zoom{position:fixed;right:14px;top:68px;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18)}#zoom button{width:44px;height:44px;border:0;background:none;color:var(--ink);font:600 22px/1 Barlow,sans-serif;cursor:pointer}#zoom button+button{border-top:1px solid var(--line)}
-#grab{display:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0;border:0;padding:0;cursor:pointer}
-@media(max-width:760px){#zoom{right:10px;top:62px}#panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:16px 16px 0 0}#panel.min{height:132px}h1{font-size:25px}header{padding:10px 14px 4px}#hint{display:none}#grab{display:block}#compass{top:10px;right:10px}}
+
+@media(max-width:760px){#zoom{right:10px;top:62px}#panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:16px 16px 0 0}h1{font-size:25px}header{padding:10px 14px 4px}#hint{display:none}#compass{top:10px;right:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#panel{transition:height .22s ease,transform .22s ease}
+#grab{display:none;width:100%;height:30px;border:0;background:none;padding:0;cursor:grab;touch-action:none;flex:none}#grab i{display:block;width:48px;height:5px;border-radius:3px;background:var(--mute);opacity:.55;margin:0 auto}
+#phide{position:absolute;right:10px;top:12px;z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 20px/1 Barlow,sans-serif;cursor:pointer}
+#pshow{display:none;position:fixed;left:12px;top:12px;z-index:4;height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--panel);color:var(--ink);font:600 14px Barlow,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+@media(min-width:761px){.nopanel #panel{transform:translateX(calc(-100% - 30px))}.nopanel #pshow{display:block}}
+@media(max-width:760px){#grab{display:block}#phide,#pshow{display:none!important}#panel[data-s="0"] header .sub,#panel[data-s="0"] #lang{display:none}#panel[data-s="0"] header{padding-top:0}#panel[data-s="0"] footer{display:none}}
+@media(min-width:761px){#lang{right:54px!important}}
 </style>
 </head>
 <body>
@@ -87,8 +95,9 @@ footer{font-size:11.5px;color:var(--mute);padding:8px 16px;border-top:1px solid 
 <div id="labels"></div>
 <button id="compass" aria-label="Kohdista pohjoiseen"><svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M0-11 5 0H-5Z" fill="#d7262e"/><path d="M0 11 5 0H-5Z" fill="#8a99a6"/></svg></button>
 <div id="zoom"><button id="zin" aria-label="Lähennä">+</button><button id="zout" aria-label="Loitonna">−</button></div>
+<button id="pshow" aria-label="Näytä valikko">☰ Valikko</button>
 <aside id="panel">
- <button id="grab" aria-label="Suurenna tai pienennä paneeli"></button>
+ <button id="grab" aria-label="Suurenna tai pienennä valikko"><i></i></button><button id="phide" aria-label="Piilota valikko">‹</button>
  <header><h1>Salpausselän ladut 3D</h1><div class="sub" id="sub">Pyöritä ja zoomaa. Napauta latua, reittiä tai kohdetta.</div></header>
  <div class="sides" id="sides"></div>
  <div id="card"></div>
@@ -153,7 +162,17 @@ async function init(){
  buildLabels();buildUI();resize();addEventListener('resize',resize);goArea(0,true);
  $('#sub').textContent=`${D.routes.length} Lahden kaupungin latua, yhteensä ${Math.round(D.stats.total/1000)} km. Kuntotiedot haettu ${D.snap}.`;
  $('#loader').style.opacity=0;setTimeout(()=>$('#loader').remove(),600);loop()}
-function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;const pn=$('#panel').getBoundingClientRect();if(w>760)cam.setViewOffset(w+pn.right,h,0,0,w,h);else cam.setViewOffset(w,h+pn.height,0,pn.height,w,h);cam.updateProjectionMatrix();labels.forEach(L=>{L.bw=0;L.bh=0});dirty=true}
+let sheetI=1;
+const sheetH=()=>[124,Math.round(innerHeight*.42),Math.round(innerHeight*.86)];
+function setSheet(i){sheetI=Math.max(0,Math.min(2,i));const P=$('#panel');if(innerWidth<=760){P.style.height=sheetH()[sheetI]+'px';P.dataset.s=sheetI}else{P.style.height='';delete P.dataset.s}setTimeout(resize,260)}
+function initSheet(){const P=$('#panel'),G=$('#grab');let st=null;
+ const down=e=>{if(innerWidth>760)return;st={y:e.clientY,h:P.getBoundingClientRect().height,moved:0};P.style.transition='none';G.setPointerCapture(e.pointerId)};
+ const move=e=>{if(!st)return;const dy=st.y-e.clientY;st.moved=Math.max(st.moved,Math.abs(dy));P.style.height=Math.max(70,Math.min(innerHeight*.9,st.h+dy))+'px'};
+ const up=()=>{if(!st)return;P.style.transition='';const cur=P.getBoundingClientRect().height,H=sheetH();if(st.moved<6)setSheet(sheetI===0?1:sheetI===1?0:1);else{let b=0;H.forEach((v,i)=>{if(Math.abs(v-cur)<Math.abs(H[b]-cur))b=i});setSheet(b)}st=null};
+ G.addEventListener('pointerdown',down);G.addEventListener('pointermove',move);G.addEventListener('pointerup',up);G.addEventListener('pointercancel',up);
+ $('#phide').onclick=()=>{document.body.classList.add('nopanel');setTimeout(resize,260)};$('#pshow').onclick=()=>{document.body.classList.remove('nopanel');setTimeout(resize,260)};
+ addEventListener('resize',()=>setSheet(sheetI));setSheet(innerWidth<=760?0:1)}
+function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;const pn=$('#panel').getBoundingClientRect();if(w>760)cam.setViewOffset(w+Math.max(0,pn.right),h,0,0,w,h);else cam.setViewOffset(w,h+pn.height,0,pn.height,w,h);cam.updateProjectionMatrix();labels.forEach(L=>{L.bw=0;L.bh=0});dirty=true}
 
 function addLabel(kind,html,cls,p,o,pri){const e=document.createElement('div');e.className='lb '+cls;e.innerHTML=html;$('#labels').appendChild(e);const L={e,p,o,kind,pri};if(kind!=='pl')e.addEventListener('click',ev=>{ev.stopPropagation();select(kind,o,true)});labels.push(L);o.lab=L;return L}
 function buildLabels(){const c=D.custom;addLabel('cs','<b>CustomSki</b><small>Suksikauppa ja huolto</small><i></i><u></u>','cs',W3(c.x,c.y,95),c,100);
@@ -211,7 +230,7 @@ function select(kind,o,doFly){if(sel?.o.lab)sel.o.lab.e.classList.remove('sel');
  else{html=`<div class="k"><span class="tag c-${o.cat}"></span>${esc(o.sub)}</div><h2>${esc(o.name)}</h2>${/^https?:\/\//.test(o.web)?`<p><a href="${esc(o.web)}" target="_blank" rel="noopener">Verkkosivu →</a></p>`:''}`}
  if(selMesh)scene.add(selMesh);$('#card').innerHTML='<button id="x" aria-label="Sulje">×</button>'+html;$('#card').classList.add('on');$('#x').onclick=clearSel;
  $('#card').querySelectorAll('[data-r]').forEach(a=>a.onclick=e=>{e.preventDefault();select('route',D.routes[+a.dataset.r],true)});
- if(doFly)flyPoint(x,y,d*(innerWidth<=760?1.5:1));if(innerWidth<=760&&$('#panel').classList.contains('min')){$('#panel').classList.remove('min');setTimeout(resize,30)}renderList();dirty=true}
+ if(doFly)flyPoint(x,y,d*(innerWidth<=760?1.5:1));if(innerWidth<=760&&sheetI===0)setSheet(1);renderList();dirty=true}
 
 function buildUI(){const c=D.custom,pl=n=>D.places.find(p=>p.n===n)||{x:0,y:0};
  AREAS=[{n:'Koko alue',x:(F.x0+F.x1)/2+1500,y:(F.y0+F.y1)/2+600,b:.1,d:8600,h:6800},{n:'Urheilukeskus',x:pl('Salpausselkä').x-300,y:pl('Salpausselkä').y+500,b:2.6,d:2100,h:1500},{n:'Tapanila',x:pl('Tapanila').x,y:pl('Tapanila').y+600,b:2.9,d:2600,h:1700},{n:'Messilä',x:pl('Messilä').x,y:pl('Messilä').y-300,b:3.3,d:3000,h:1900},{n:'Tiirismaa',x:pl('Tiirismaa').x,y:pl('Tiirismaa').y,b:2.8,d:3200,h:2000}];
@@ -219,7 +238,7 @@ function buildUI(){const c=D.custom,pl=n=>D.places.find(p=>p.n===n)||{x:0,y:0};
  $('#sides').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cs){select('cs',c,true);return}$('#sides').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));goArea(+b.dataset.i)};
  renderTabs();renderList();
  $('#compass').onclick=()=>{const T=ctl.target.clone(),d=cam.position.distanceTo(T),h=cam.position.y-T.y,r=Math.sqrt(Math.max(0,d*d-h*h));flyTo(T,new THREE.Vector3(T.x,cam.position.y,T.z+r),700)};
- $('#grab').onclick=()=>{$('#panel').classList.toggle('min');setTimeout(resize,30)}}
+ initSheet();}
 function renderTabs(){const T=[['routes','Reitit ja ladut'],['poi','Paikat']];$('#tabs').innerHTML=T.map(([k,n])=>`<button data-t="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderList();dirty=true}}
 function item(kind,i,sw,title,small,right,on){return`<button class="it" data-k="${kind}" data-i="${i}" ${on?'style="background:var(--chip)"':''}>${sw}<span class="m"><b>${esc(title)}</b>${small?`<small>${esc(small)}</small>`:''}</span><span class="r">${esc(right||'')}</span></button>`}
 function renderList(){let h='';

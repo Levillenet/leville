@@ -95,14 +95,22 @@ header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px
 @media(max-width:760px){#zoom{right:10px;top:62px}
  #ladut{top:10px;right:64px}#compass{top:10px;right:10px}
  #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:16px 16px 0 0}
- #panel.min{height:132px}
+ 
  h1{font-size:26px}header{padding:10px 14px 4px}
  #hint{display:none}
- #grab{display:block!important}
+ 
 }
 #zoom{position:fixed;right:14px;top:68px;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18)}#zoom button{width:44px;height:44px;border:0;background:none;color:var(--ink);font:600 22px/1 Barlow,sans-serif;cursor:pointer}#zoom button+button{border-top:1px solid var(--line)}
-#grab{display:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0;border:0;padding:0;cursor:pointer}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#panel{transition:height .22s ease,transform .22s ease}
+#grab{display:none;width:100%;height:30px;border:0;background:none;padding:0;cursor:grab;touch-action:none;flex:none}#grab i{display:block;width:48px;height:5px;border-radius:3px;background:var(--mute);opacity:.55;margin:0 auto}
+#phide{position:absolute;right:10px;top:12px;z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 20px/1 Barlow,sans-serif;cursor:pointer}
+#pshow{display:none;position:fixed;left:12px;top:12px;z-index:4;height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--panel);color:var(--ink);font:600 14px Barlow,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+@media(min-width:761px){.nopanel #panel{transform:translateX(calc(-100% - 30px))}.nopanel #pshow{display:block}}
+@media(max-width:760px){#grab{display:block}#phide,#pshow{display:none!important}#panel[data-s="0"] header .sub,#panel[data-s="0"] #lang{display:none}#panel[data-s="0"] header{padding-top:0}#panel[data-s="0"] footer{display:none}}
+@media(min-width:761px){#lang{right:54px!important}}
 </style>
 </head>
 <body>
@@ -112,8 +120,9 @@ header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px
 <button id="compass" aria-label="Kohdista pohjoiseen"><svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M0-11 5 0H-5Z" fill="#d7262e"/><path d="M0 11 5 0H-5Z" fill="#8a99a6"/><text y="-2" x="0" font-size="0"/></svg></button>
 <button id="ladut" aria-pressed="false"><span></span>Hiihtoladut</button>
 <div id="zoom"><button id="zin" aria-label="Lähennä">+</button><button id="zout" aria-label="Loitonna">−</button></div>
+<button id="pshow" aria-label="Näytä valikko">☰ Valikko</button>
 <aside id="panel">
- <button id="grab" aria-label="Suurenna tai pienennä paneeli"></button>
+ <button id="grab" aria-label="Suurenna tai pienennä valikko"><i></i></button><button id="phide" aria-label="Piilota valikko">‹</button>
  <header><button id="lang" aria-label="Switch language">EN</button><h1>Levi <em>3D</em></h1><div class="sub">Pyöritä ja zoomaa tunturia. Napauta rinnettä, hissiä tai kohdetta.</div></header>
  <div class="sides" id="sides"></div>
  <div class="rt" hidden><button id="routeBtn">▶ Reitti: Eturinteet → South</button></div>
@@ -217,7 +226,17 @@ async function init(){
  $('#loader').style.opacity=0;setTimeout(()=>$('#loader').remove(),600);
  loop();
 }
-function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;const pn=$('#panel').getBoundingClientRect();if(w>760)cam.setViewOffset(w+pn.right,h,0,0,w,h);else cam.setViewOffset(w,h+pn.height,0,pn.height,w,h);cam.updateProjectionMatrix();L_reset();dirty=true}
+let sheetI=1;
+const sheetH=()=>[124,Math.round(innerHeight*.42),Math.round(innerHeight*.86)];
+function setSheet(i){sheetI=Math.max(0,Math.min(2,i));const P=$('#panel');if(innerWidth<=760){P.style.height=sheetH()[sheetI]+'px';P.dataset.s=sheetI}else{P.style.height='';delete P.dataset.s}setTimeout(resize,260)}
+function initSheet(){const P=$('#panel'),G=$('#grab');let st=null;
+ const down=e=>{if(innerWidth>760)return;st={y:e.clientY,h:P.getBoundingClientRect().height,moved:0};P.style.transition='none';G.setPointerCapture(e.pointerId)};
+ const move=e=>{if(!st)return;const dy=st.y-e.clientY;st.moved=Math.max(st.moved,Math.abs(dy));P.style.height=Math.max(70,Math.min(innerHeight*.9,st.h+dy))+'px'};
+ const up=()=>{if(!st)return;P.style.transition='';const cur=P.getBoundingClientRect().height,H=sheetH();if(st.moved<6)setSheet(sheetI===0?1:sheetI===1?0:1);else{let b=0;H.forEach((v,i)=>{if(Math.abs(v-cur)<Math.abs(H[b]-cur))b=i});setSheet(b)}st=null};
+ G.addEventListener('pointerdown',down);G.addEventListener('pointermove',move);G.addEventListener('pointerup',up);G.addEventListener('pointercancel',up);
+ $('#phide').onclick=()=>{document.body.classList.add('nopanel');setTimeout(resize,260)};$('#pshow').onclick=()=>{document.body.classList.remove('nopanel');setTimeout(resize,260)};
+ addEventListener('resize',()=>setSheet(sheetI));setSheet(innerWidth<=760?0:1)}
+function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;const pn=$('#panel').getBoundingClientRect();if(w>760)cam.setViewOffset(w+Math.max(0,pn.right),h,0,0,w,h);else cam.setViewOffset(w,h+pn.height,0,pn.height,w,h);cam.updateProjectionMatrix();L_reset();dirty=true}
 function L_reset(){labels.forEach(L=>{L.bw=0;L.bh=0})}
 
 // ---------- labels ----------
@@ -275,7 +294,7 @@ function routeCard(){const R=RT.R;const steps=R.legs.map((g,i)=>[g,i]).filter(([
  trDom($('#card'));$('#card').classList.add('on');$('#x').onclick=clearSel;$('#rp').onclick=()=>{if(RT.s>=RT.cum.at(-1))RT.s=0,RT.i=0;RT.playing=!RT.playing;RT.last=0;rbtn()};$('#rr').onclick=()=>{RT.s=0;RT.i=0;RT.playing=true;RT.last=0;RT.snap=true;rbtn()};
  $('#card ol').onclick=e=>{const li=e.target.closest('li');if(!li)return;const k=RT.leg.indexOf(+li.dataset.l);RT.i=k;RT.s=RT.cum[k];RT.snap=true;RT.last=0;stepRoute(0);dirty=true}}
 function rbtn(){const b=$('#rp');if(b){b.textContent=RT.playing?'Tauko':'Toista';trDom(b)}}
-function showRoute(){clearSel();RT=buildRoute(D.routes[0]);routeCard();RT.playing=true;RT.snap=true;if(innerWidth<=760&&$('#panel').classList.contains('min')){$('#panel').classList.remove('min');setTimeout(resize,30)}$('#panel').scrollTop=0}
+function showRoute(){clearSel();RT=buildRoute(D.routes[0]);routeCard();RT.playing=true;RT.snap=true;if(innerWidth<=760&&sheetI===0)setSheet(1);$('#panel').scrollTop=0}
 function stepRoute(dt){const T=RT.cum.at(-1);RT.s=Math.min(T,RT.s+dt*T/34);while(RT.i<RT.P.length-1&&RT.cum[RT.i+1]<=RT.s)RT.i++;const i=RT.i,P=RT.P,j=Math.min(P.length-1,i+1),f=j>i?(RT.s-RT.cum[i])/(RT.cum[j]-RT.cum[i]||1):0;const p=P[i].clone().lerp(P[j],Math.min(1,Math.max(0,f)));
  RT.mesh.geometry.setDrawRange(0,i*6);RT.dot.position.copy(p);
  const a=P[Math.max(0,i-12)],b=P[Math.min(P.length-1,i+40)];const d=new THREE.Vector3(b.x-a.x,0,b.z-a.z);if(d.lengthSq()>1){d.normalize();RT.snap?RT.dir.copy(d):RT.dir.lerp(d,.025).normalize()}
@@ -362,7 +381,7 @@ function select(kind,o,fly){
  if(selMesh)scene.add(selMesh);
  $('#card').innerHTML='<button id="x" aria-label="Sulje">×</button>'+html;trDom($('#card'));$('#card').classList.add('on');$('#x').onclick=clearSel;
  if(fly)flyPoint(cxp,cyp,(kind==='latu'?2600:kind==='piste'||kind==='lift'?Math.max(1400,(o.len||0)*1.1):1200)*(innerWidth<=760?1.5:1));
- if(innerWidth<=760&&$('#panel').classList.contains('min')){$('#panel').classList.remove('min');setTimeout(resize,30)}
+ if(innerWidth<=760&&sheetI===0)setSheet(1);
  $('#card').scrollIntoView({block:'nearest'});renderList();dirty=true;
 }
 
@@ -375,7 +394,7 @@ function buildUI(){
  $('#ladut').onclick=toggleLadut;
  $('#routeBtn').onclick=showRoute;
  $('#lang').onclick=()=>{EN=!EN;try{history.replaceState(null,'',EN?'#en':'#fi')}catch(e){}applyLang()};
- $('#grab').onclick=()=>{$('#panel').classList.toggle('min');setTimeout(resize,30)};
+ initSheet();
 }
 function buildSides(){$('#sides').innerHTML=`<button data-s="" class="${sideF?'':'on'}">Koko tunturi</button>`+SIDES.map(s=>`<button data-s="${s}" class="${sideF===s?'on':''}">${s} · ${SIDE_EN[s]}</button>`).join('');trDom($('#sides'))}
 function renderTabs(){const T=[['own','Majoitukset'],['piste','Rinteet'],['lift','Hissit'],['poi','Palvelut']];$('#tabs').innerHTML=T.map(([k,n])=>`<button data-t="${k}" class="${tab===k?'on':''}">${n}</button>`).join('');trDom($('#tabs'));$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderList();dirty=true}}
