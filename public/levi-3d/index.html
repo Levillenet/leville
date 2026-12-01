@@ -92,7 +92,7 @@ header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px
 .c-lapset{background:#f0a400}.c-rinne{background:#d9541e}
 .lb.poi.kid.rinne span{background:#d9541e;color:#fff}
 .lb.poi.kid span{background:#f0a400;color:#14202b;padding:3px 7px;border-radius:9px;text-shadow:none;border:1.5px solid #fff;font:700 12px/1 'Barlow Condensed',sans-serif}
-@media(max-width:760px){
+@media(max-width:760px){#zoom{right:10px;top:62px}
  #ladut{top:10px;right:64px}#compass{top:10px;right:10px}
  #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:16px 16px 0 0}
  #panel.min{height:132px}
@@ -100,6 +100,7 @@ header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px
  #hint{display:none}
  #grab{display:block!important}
 }
+#zoom{position:fixed;right:14px;top:68px;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.18)}#zoom button{width:44px;height:44px;border:0;background:none;color:var(--ink);font:600 22px/1 Barlow,sans-serif;cursor:pointer}#zoom button+button{border-top:1px solid var(--line)}
 #grab{display:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0;border:0;padding:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -110,6 +111,7 @@ header{position:relative}#lang{position:absolute;right:12px;top:12px;height:34px
 <div id="labels"></div>
 <button id="compass" aria-label="Kohdista pohjoiseen"><svg width="26" height="26" viewBox="-13 -13 26 26"><path d="M0-11 5 0H-5Z" fill="#d7262e"/><path d="M0 11 5 0H-5Z" fill="#8a99a6"/><text y="-2" x="0" font-size="0"/></svg></button>
 <button id="ladut" aria-pressed="false"><span></span>Hiihtoladut</button>
+<div id="zoom"><button id="zin" aria-label="Lähennä">+</button><button id="zout" aria-label="Loitonna">−</button></div>
 <aside id="panel">
  <button id="grab" aria-label="Suurenna tai pienennä paneeli"></button>
  <header><button id="lang" aria-label="Switch language">EN</button><h1>Levi <em>3D</em></h1><div class="sub">Pyöritä ja zoomaa tunturia. Napauta rinnettä, hissiä tai kohdetta.</div></header>
@@ -208,6 +210,8 @@ async function init(){
  ren.setClearColor(0,0);
  ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.38;ctl.minDistance=120;ctl.maxDistance=14000;ctl.screenSpacePanning=false;
  ctl.addEventListener('change',()=>dirty=true);
+ ren.domElement.addEventListener('dblclick',e=>{const p=groundHit(e);if(!p)return;const T=W3(p[0],p[1]),off=cam.position.clone().sub(ctl.target).multiplyScalar(.5);if(off.length()<ctl.minDistance)off.setLength(ctl.minDistance);flyTo(T,T.clone().add(off),450)});
+ const zoomBy=f=>{const T=ctl.target.clone(),off=cam.position.clone().sub(T).multiplyScalar(f);off.setLength(Math.max(ctl.minDistance,Math.min(ctl.maxDistance,off.length())));flyTo(T,T.clone().add(off),300)};$('#zin').onclick=()=>zoomBy(.6);$('#zout').onclick=()=>zoomBy(1.6);
  buildLabels();buildUI();resize();addEventListener('resize',resize);
  flySide(null,true);toggleLadut();
  $('#loader').style.opacity=0;setTimeout(()=>$('#loader').remove(),600);

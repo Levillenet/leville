@@ -39,7 +39,7 @@ a{color:#fff}
 </div>
 <div id="start">
  <h1 data-t="h1">Mitä tuntureita näet?</h1>
- <p data-t="p1">Osoita puhelimen kameralla maisemaan, niin näet tunturien nimet, etäisyydet ja korkeudet. Toimii parhaiten Levin rinteillä ja huipulla kirkkaalla säällä.</p>
+ <p data-t="p1">Osoita puhelimen kameralla maisemaan, niin näet tunturien nimet ja etäisyydet sekä Levin paikat, kuten Zero Pointin, Southin, Leevilandian ja Joulupukin mökin. Toimii parhaiten Levin rinteillä ja huipulla kirkkaalla säällä.</p>
  <button class="pri" id="go" data-t="go">Käynnistä kamera</button>
  <button id="nocam" data-t="nocam">Kokeile ilman kameraa</button>
  <small data-t="sm">Selain kysyy luvan kameraan, sijaintiin ja liikeantureihin. Kuvaa tai sijaintia ei tallenneta eikä lähetetä minnekään. Kompassi voi heittää muutaman asteen: vedä kuvaa sivusuunnassa, niin nimet siirtyvät kohdalleen. Tunturien näkyvyys on laskettu korkeusmallista ja on suuntaa antava.</small>
@@ -48,9 +48,9 @@ a{color:#fff}
 {
 const $=s=>document.querySelector(s);
 const EN=/[?&]lang=en\b/.test(location.search)||(!/[?&]lang=fi\b/.test(location.search)&&!/^fi/i.test(navigator.language||'fi'));
-const T={title:'Fells',h1:'Which fells can you see?',p1:'Point your phone camera at the view to see the names, distances and heights of the fells. Works best on the slopes and summit of Levi in clear weather.',go:'Start camera',nocam:'Try without camera',hid:'Show hidden ones',rst:'Reset adjustment',sm:'Your browser will ask for access to the camera, location and motion sensors. No image or location is stored or sent anywhere. The compass can be a few degrees off: drag the view sideways to line the names up. Visibility is calculated from an elevation model and is indicative.'};
+const T={title:'Fells',h1:'Which fells can you see?',p1:'Point your phone camera at the view to see the fells and their distances, plus places in Levi such as Zero Point, South, Leevilandia and Santa’s Cabin. Works best on the slopes and summit of Levi in clear weather.',go:'Start camera',nocam:'Try without camera',hid:'Show hidden ones',rst:'Reset adjustment',sm:'Your browser will ask for access to the camera, location and motion sensors. No image or location is stored or sent anywhere. The compass can be a few degrees off: drag the view sideways to line the names up. Visibility is calculated from an elevation model and is indicative.'};
 if(EN){document.documentElement.lang='en';document.title='Fells – Leville';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t])}
-const L=(fi,en)=>EN?en:fi;
+const L=(fi,en)=>EN?en:fi;const PEN={'Joulupukin mökki':'Santa’s Cabin','Gondoli 2000':'Gondola 2000'};
 const DECL=11,RE=6371000,KREF=.13;
 const cv=$('#c'),g=cv.getContext('2d'),vid=$('#v');
 let D,far,near,W=0,H=0,dpr=1;
@@ -66,7 +66,8 @@ function compute(){
   const drop=d*d/(2*RE)*(1-KREF),up=p.h-vh-drop,tanA=up/d;let vis=true;const end=d-Math.max(700,d*.03);
   for(let s=90;s<end;s+=(s<6500?35:250)){const x=pos.x+dx*s/d,y=pos.y+dy*s/d,t=terr(x,y);if((t-vh-s*s/(2*RE)*(1-KREF))/s>tanA+.0006){vis=false;break}}
   const n=Math.hypot(d,up);list.push({p,d,vis,w:[dx/n,dy/n,up/n],brg:(Math.atan2(dx,dy)*180/Math.PI+360)%360})}
- list.sort((a,b)=>(a.p.g?0:1)-(b.p.g?0:1)||b.p.e-a.p.e)}
+ for(const q of D.places||[]){const dx=q.x-pos.x,dy=q.y-pos.y,d=Math.hypot(dx,dy);if(d<150)continue;const ph=terr(q.x,q.y)+6,up=ph-vh;const vis=true,n=Math.hypot(d,up);list.push({p:{n:EN&&PEN[q.n]||q.n,g:'Levi',e:0},d,vis,near:1,w:[dx/n,dy/n,up/n],brg:0})}
+ list.sort((a,b)=>(a.near?0:1)-(b.near?0:1)||(a.near?a.d-b.d:(a.p.g?0:1)-(b.p.g?0:1)||b.p.e-a.p.e))}
 
 // ---- orientation ----
 function basisFromAngles(alpha,beta,gamma){const r=Math.PI/180,a=alpha*r,b=beta*r,c=gamma*r,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(c),sG=Math.sin(c);
@@ -81,7 +82,7 @@ function curBasis(){if(!sensor||!raw)return basisManual();const t=basisFromAngle
 
 // ---- drawing ----
 function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
-const COL={Pallas:'#1f6fd0',Ylläs:'#0d8f6f',Ounastunturi:'#7a4fd6',Olos:'#c2189b','':'#14202b'};
+const COL={Levi:'#d7262e',Pallas:'#1f6fd0',Ylläs:'#0d8f6f',Ounastunturi:'#7a4fd6',Olos:'#c2189b','':'#14202b'};
 const DIRS=EN?['N','NE','E','SE','S','SW','W','NW']:['P','KO','I','KA','E','LO','L','LU'];
 function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function frame(){requestAnimationFrame(frame);if(!D||!pos)return;
@@ -92,12 +93,12 @@ function frame(){requestAnimationFrame(frame);if(!D||!pos)return;
  // horizon line
  {const pts=[];for(let k=-60;k<=60;k+=10){const hh=(head+k)*Math.PI/180,w=[Math.sin(hh),Math.cos(hh),0],z=dot(w,b.f);if(z>.05)pts.push([W/2+F*dot(w,b.r)/z,H/2-F*dot(w,b.u)/z])}
   if(pts.length>1){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.setLineDash([6,6]);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([])}}
- const boxes=[];let shown=0;
- for(const it of list){if(shown>=6)break;if(!it.vis&&!showHid)continue;const z=dot(it.w,b.f);if(z<.2)continue;const x=W/2+F*dot(it.w,b.r)/z,y=H/2-F*dot(it.w,b.u)/z;if(x<-40||x>W+40||y<70||y>H-70)continue;
-  const t1=it.p.n+(it.p.g&&it.p.g!==it.p.n?' · '+it.p.g:''),t2=Math.round(it.d/1000)+' km · '+(it.p.a?L('n. ','~'):'')+it.p.e+' m'+(it.vis?'':L(' · maaston takana',' · behind terrain'));
+ const boxes=[];let shown=0,nearN=0;
+ for(const it of list){if(shown>=8)break;if(it.near&&nearN>=4)continue;if(!it.near&&!it.vis&&!showHid)continue;const z=dot(it.w,b.f);if(z<.2)continue;const x=W/2+F*dot(it.w,b.r)/z,y=H/2-F*dot(it.w,b.u)/z;if(x<-40||x>W+40||y<70||y>H-110)continue;
+  const t1=it.near?it.p.n:it.p.n+(it.p.g&&it.p.g!==it.p.n?' · '+it.p.g:''),t2=it.near?(it.d<1000?Math.round(it.d/10)*10+' m':(it.d/1000).toFixed(1).replace('.',EN?'.':',')+' km')+(it.vis?'':L(' · tunturin takana',' · behind the fell')):Math.round(it.d/1000)+' km · '+(it.p.a?L('n. ','~'):'')+it.p.e+' m'+(it.vis?'':L(' · maaston takana',' · behind terrain'));
   g.font='700 15px system-ui,sans-serif';const w1=g.measureText(t1).width;g.font='500 12.5px system-ui,sans-serif';const w=Math.max(w1,g.measureText(t2).width)+20,h=42;
   let bx=Math.max(6,Math.min(W-w-6,x-w/2)),by=y-70,ok=false;for(let k=0;k<7;k++){by=y-70-k*48;if(by<112)break;if(!boxes.some(q=>bx<q[2]&&bx+w>q[0]&&by<q[3]&&by+h>q[1])){ok=true;break}}
-  if(!ok)continue;boxes.push([bx,by,bx+w,by+h]);shown++;
+  if(!ok)continue;boxes.push([bx,by,bx+w,by+h]);shown++;if(it.near)nearN++;
   g.globalAlpha=it.vis?1:.6;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x,by+h);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y,5,0,7);g.fill();g.fillStyle=COL[it.p.g]||COL[''];g.beginPath();g.arc(x,y,3,0,7);g.fill();
   rr(bx,by,w,h,9);g.fillStyle=COL[it.p.g]||COL[''];g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.5;g.stroke();
   g.fillStyle='#fff';g.textBaseline='top';g.font='700 15px system-ui,sans-serif';g.fillText(t1,bx+10,by+5);g.font='500 12.5px system-ui,sans-serif';g.fillText(t2,bx+10,by+24);g.globalAlpha=1}
