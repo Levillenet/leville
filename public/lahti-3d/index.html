@@ -103,7 +103,7 @@ footer{font-size:11.5px;color:var(--mute);padding:8px 16px;border-top:1px solid 
  <div id="card"></div>
  <nav class="tabs" id="tabs"></nav>
  <div id="list"></div>
- <footer>Ladut ja kuntotiedot: <a href="https://lahti.sometec.fi/">Lahden kaupungin latupalvelu</a> (tallenne) · maasto ja kohteet © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a> · korkeusmalli Mapzen Terrain Tiles · korkeudet luonnollisessa mittakaavassa<br><b>Kartta ei ole virallinen latukartta.</b> Kuntotiedot ja koneiden sijainnit ovat hetken tallenne, eivät reaaliaikaisia.</footer>
+ <footer>Ladut ja kuntotiedot: <a href="https://lahti.sometec.fi/">Lahden kaupungin latupalvelu</a> (tallenne) · maasto ja kohteet © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a> · korkeusmalli Mapzen Terrain Tiles · puusto ja aukeat: Maanmittauslaitoksen ortokuva (CC BY 4.0) · korkeudet luonnollisessa mittakaavassa<br><b>Kartta ei ole virallinen latukartta.</b> Kuntotiedot ja koneiden sijainnit ovat hetken tallenne, eivät reaaliaikaisia.</footer>
 </aside>
 <div id="hint">Vedä: pyöritä · Oikea painike / kaksi sormea: siirrä · Rulla: zoomaa</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -129,11 +129,11 @@ function buildTrails(){for(const m of[trailMesh,litMesh])if(m){scene.remove(m);m
  trailMesh=new THREE.Mesh(ribbon(vis,5.5,3,t=>mode==='diff'?DC[t.d]:(SC[t.s]||SC[0])),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}));trailMesh.renderOrder=4;scene.add(trailMesh);if(otherMesh){scene.remove(otherMesh);otherMesh=null}if(showOther){otherMesh=new THREE.Mesh(ribbon(D.others,3,2),new THREE.MeshBasicMaterial({color:0x7d8fa3,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));otherMesh.renderOrder=2;scene.add(otherMesh)}dirty=true}
 
 async function init(){
- D=await getJSON('salpausselka.json?v=20261201d');F=D.frame;
+ D=await getJSON('salpausselka.json?v=20261202a');F=D.frame;
  const b=atob(D.h),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);hgt=new Uint16Array(u.buffer);
  cx=(F.x0+F.x1)/2;cy=(F.y0+F.y1)/2;hb=F.hmin;
  const ldT=u=>new Promise((ok,no)=>new THREE.TextureLoader().load(u,ok,undefined,no));
- prog.textContent='Ladataan maastokuvaa…';const tex=await ldT('maasto.webp'),texK=await ldT('keskus.webp');
+ prog.textContent='Ladataan maastokuvaa…';const tex=await ldT('maasto.webp?v=20261202a'),texK=await ldT('keskus.webp?v=20261202a');
  ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));$('#stage').appendChild(ren.domElement);ren.setClearColor(0,0);ren.outputEncoding=THREE.sRGBEncoding;
  scene=new THREE.Scene();scene.fog=new THREE.Fog(0xdfe9f1,11000,22000);cam=new THREE.PerspectiveCamera(40,1,15,50000);
  for(const t of[tex,texK]){t.anisotropy=ren.capabilities.getMaxAnisotropy();t.encoding=THREE.sRGBEncoding}
