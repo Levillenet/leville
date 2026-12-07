@@ -18,9 +18,18 @@
   tr:last-child td{border-bottom:0}
   td.t{width:70px;text-align:right;font-variant-numeric:tabular-nums}
   td.s{width:70px;text-align:right;color:#5b6b70;font-size:14px}
+  td.x{width:36px;text-align:right}
+  td.x button{padding:2px 9px;font-size:15px;color:#a33}
+  tr.sov td.s{color:#1d6b4f;font-weight:600}
   .m{color:#7a878b}
   .foot{font-size:13px;color:#7a878b;display:flex;justify-content:space-between;align-items:center}
   button{padding:8px 14px;border:1px solid #c9d4da;background:#fff;border-radius:10px;font-size:14px;color:#16201d}
+  .add{display:none}
+  .add label{display:block;font-size:13px;color:#5b6b70;margin:10px 0 4px}
+  .add select,.add input{width:100%;padding:10px;font-size:17px;border:1px solid #c9d4da;border-radius:10px;background:#fff;color:#16201d}
+  .row2{display:flex;gap:10px}.row2>div{flex:1}
+  .add button.go{width:100%;margin:14px 0 6px;padding:12px;font-size:16px;background:#1d6b4f;border-color:#1d6b4f;color:#fff}
+  .msg{font-size:14px;min-height:18px;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -28,32 +37,73 @@
   <div class="brand">Leville.net</div>
   <h1 id="title">Lähdöt</h1>
   <div id="out"><p class="m">Ladataan…</p></div>
+  <div class="card add" id="add">
+    <h2>Kirjaa sovittu lähtöaika</h2>
+    <label for="u">Huoneisto</label>
+    <select id="u"></select>
+    <div class="row2">
+      <div><label for="d">Päivä</label><select id="d"><option value="today">Tänään</option><option value="tomorrow">Huomenna</option></select></div>
+      <div><label for="tm">Lähtöaika</label><input id="tm" type="time" step="300" value="14:00"></div>
+    </div>
+    <button class="go" id="save" type="button">Tallenna</button>
+    <div class="msg m" id="msg"></div>
+  </div>
   <div class="foot"><span id="upd"></span><button id="refresh" type="button">Päivitä</button></div>
 </div>
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbw5sMdbyDITwTJ28NDyexuCKGA1w8cjcDPnAW6XMgABA4UZYMSklZmEvp-EoybL6_imSQ/exec';
   var q = new URLSearchParams(location.search), g = q.get('g') || '', k = q.get('k') || '';
-  var out = document.getElementById('out');
+  var out = document.getElementById('out'), units = [], bySlugName = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function post(body) {
+    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+  function render(r) {
+    if (r.status !== 'ok') { out.innerHTML = '<p class="m">Ei oikeutta. Tarkista linkki.</p>'; return; }
+    document.getElementById('title').textContent = r.title;
+    document.title = r.title;
+    var canEdit = !!(r.units && r.units.length);
+    if (canEdit && !units.length) {
+      units = r.units;
+      units.forEach(function (u) { bySlugName[u.name] = u.slug; });
+      document.getElementById('u').innerHTML = units.map(function (u) { return '<option value="' + esc(u.slug) + '">' + esc(u.name) + '</option>'; }).join('');
+      document.getElementById('add').style.display = 'block';
+    }
+    out.innerHTML = r.days.map(function (d, di) {
+      var day = di === 0 ? 'today' : 'tomorrow';
+      var rows = d.rows.length ? d.rows.map(function (x) {
+        var slug = bySlugName[x.name];
+        var del = canEdit && slug ? '<td class="x"><button type="button" data-slug="' + esc(slug) + '" data-day="' + day + '" data-name="' + esc(x.name) + '" title="Poista">×</button></td>' : (canEdit ? '<td class="x"></td>' : '');
+        return '<tr' + (x.tila === 'sovittu' ? ' class="sov"' : '') + '><td><b>' + esc(x.name) + '</b></td><td class="t">' + esc(x.aika) + '</td><td class="s">' + esc(x.tila) + '</td>' + del + '</tr>';
+      }).join('') : '<tr><td class="m">Ei ilmoituksia</td></tr>';
+      return '<div class="card"><h2>' + esc(d.title) + '</h2><table>' + rows + '</table></div>';
+    }).join('');
+    document.getElementById('upd').textContent = 'Päivitetty ' + r.updated + ' · järjestys lähtöajan mukaan';
+  }
   function load() {
-    fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'checkoutList', g: g, k: k }) })
-      .then(function (r) { return r.json(); })
-      .then(function (r) {
-        if (r.status !== 'ok') { out.innerHTML = '<p class="m">Ei oikeutta. Tarkista linkki.</p>'; return; }
-        document.getElementById('title').textContent = r.title;
-        document.title = r.title;
-        out.innerHTML = r.days.map(function (d) {
-          var rows = d.rows.length ? d.rows.map(function (x) {
-            return '<tr><td><b>' + esc(x.name) + '</b></td><td class="t">' + esc(x.aika) + '</td><td class="s">' + esc(x.tila) + '</td></tr>';
-          }).join('') : '<tr><td class="m">Ei ilmoituksia</td></tr>';
-          return '<div class="card"><h2>' + esc(d.title) + '</h2><table>' + rows + '</table></div>';
-        }).join('');
-        document.getElementById('upd').textContent = 'Päivitetty ' + r.updated + ' · järjestys lähtöajan mukaan';
-      })
+    post({ action: 'checkoutList', g: g, k: k }).then(render)
       .catch(function () { out.innerHTML = '<p class="m">Lataus epäonnistui. Yritä uudelleen.</p>'; });
   }
+  var msg = document.getElementById('msg');
+  document.getElementById('save').onclick = function () {
+    var b = this, slug = document.getElementById('u').value, day = document.getElementById('d').value, time = document.getElementById('tm').value;
+    if (!/^\d{2}:\d{2}$/.test(time)) { msg.textContent = 'Anna lähtöaika.'; return; }
+    b.disabled = true; b.textContent = 'Odota…'; msg.textContent = '';
+    post({ action: 'checkoutManual', g: g, k: k, slug: slug, day: day, time: time }).then(function (r) {
+      if (r.status === 'ok') { render(r); msg.textContent = 'Tallennettu: ' + document.getElementById('u').selectedOptions[0].text + ' klo ' + time + '.'; }
+      else msg.textContent = 'Tallennus epäonnistui (' + (r.error || r.status) + ').';
+    }).catch(function () { msg.textContent = 'Tallennus epäonnistui. Yritä uudelleen.'; })
+      .then(function () { b.disabled = false; b.textContent = 'Tallenna'; });
+  };
+  out.addEventListener('click', function (e) {
+    var t = e.target.closest('button[data-slug]'); if (!t) return;
+    if (!confirm('Poistetaanko ' + t.getAttribute('data-name') + ' lähtöaika?')) return;
+    t.disabled = true;
+    post({ action: 'checkoutManual', g: g, k: k, slug: t.getAttribute('data-slug'), day: t.getAttribute('data-day'), clear: true })
+      .then(function (r) { if (r.status === 'ok') render(r); else load(); }).catch(load);
+  });
   document.getElementById('refresh').onclick = load;
   load();
   setInterval(load, 120000);
