@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Snowflake, CalendarDays, TrendingUp, AlertCircle } from "lucide-react";
 import { Language } from "@/translations";
+import { snowYearSeries } from "@/lib/snowYearSeries";
 
 interface SnowDepthChartProps {
   lang?: Language;
@@ -42,6 +43,7 @@ const translations = {
     noData: "Ei dataa valitulle aikavälille",
     yAxisLabel: "Lumensyvyys (cm)",
     tooltipSnow: "Lunta",
+    currentYear: "kuluva vuosi",
     source: "Lähde: Ilmatieteen laitos (FMI), mittausasema Kittilä Pakatti",
     months: ["Tammikuu", "Helmikuu", "Maaliskuu", "Huhtikuu", "Toukokuu", "Kesäkuu", "Heinäkuu", "Elokuu", "Syyskuu", "Lokakuu", "Marraskuu", "Joulukuu"],
     presets: {
@@ -65,6 +67,7 @@ const translations = {
     noData: "No data for selected date range",
     yAxisLabel: "Snow depth (cm)",
     tooltipSnow: "Snow",
+    currentYear: "current year",
     source: "Source: Finnish Meteorological Institute (FMI), station Kittilä Pakatti",
     months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     presets: {
@@ -164,6 +167,7 @@ const SnowDepthChart = ({ lang = "fi" }: SnowDepthChartProps) => {
 
   // Generate day options (1-31)
   const dayOptions = Array.from({ length: 31 }, (_, i) => i + 1);
+  const series = data ? snowYearSeries(data.years, data.chartData) : [];
 
   return (
     <Card className="w-full">
@@ -321,15 +325,17 @@ const SnowDepthChart = ({ lang = "fi" }: SnowDepthChartProps) => {
                     // Could implement toggle visibility here
                   }}
                 />
-                {data.years.map((year, index) => (
+                {series.map(({ year, colorIndex, isCurrent }) => (
                   <Line
                     key={year}
                     type="monotone"
                     dataKey={String(year)}
-                    stroke={yearColors[index % yearColors.length]}
-                    strokeWidth={index === 0 ? 3 : 2}
-                    dot={{ r: index === 0 ? 4 : 3 }}
-                    activeDot={{ r: 6 }}
+                    name={isCurrent ? `${year} – ${t.currentYear}` : String(year)}
+                    stroke={yearColors[colorIndex % yearColors.length]}
+                    strokeWidth={isCurrent ? 4 : 1.5}
+                    strokeOpacity={isCurrent ? 1 : 0.5}
+                    dot={{ r: isCurrent ? 5 : 2, fillOpacity: isCurrent ? 1 : 0.5, strokeOpacity: isCurrent ? 1 : 0.5 }}
+                    activeDot={{ r: isCurrent ? 7 : 5 }}
                     connectNulls
                   />
                 ))}
