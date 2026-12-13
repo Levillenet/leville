@@ -9,6 +9,7 @@
 - The catch-all route (SeoCatchAll) must render a neutral shell, never NotFound, until the seo_pages lookup has resolved, so crawlers never snapshot a transient 404; unmatched URLs start the lookup immediately, matched ones at idle.
 - Property hero images in public/ have pre-generated `-480w`/`-800w` WebP siblings and other gallery images a `-800w` sibling, used by PropertyCard; regenerate them when images change, so mobile cards stay light.
 - Above-the-fold text on landing pages is not wrapped in ScrollReveal, because its opacity-0 start delayed LCP.
+- Accommodation property groups and filter results must stay visible without ScrollReveal; tall card lists can remain transparent when viewport intersection thresholds are not reached.
 - Staff operational redirects bypass visitor layout, tracking and path normalization; keep them out of sitemap discovery because they are external workflow links, not public content.
 - All Moder outbound navigation uses appendAdParams through the startup-installed link handler (including dynamic anchors, window.open and embed searches), so campaign attribution has one implementation independent of analytics.
 - Consent Mode defaults must be the first HTML script; the shared cookieConsent module gates statistics and advertising independently and preserves versioned choice evidence, so withdrawal stops reporting and propagation immediately.

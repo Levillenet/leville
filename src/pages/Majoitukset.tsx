@@ -428,9 +428,9 @@ const Majoitukset = ({ lang = "fi" }: MajoituksetProps) => {
 
 
             {(lang === "fi" || lang === "en") && (
-              <ScrollReveal>
+              <div>
                 <PropertyFilters properties={properties} lang={lang as "fi" | "en"} />
-              </ScrollReveal>
+              </div>
             )}
 
             {/* Accommodations */}
@@ -492,7 +492,7 @@ const Majoitukset = ({ lang = "fi" }: MajoituksetProps) => {
                       },
                     ]
                 ).map((group) => (
-                  <ScrollReveal key={group.title}>
+                  <div key={group.title}>
                     <section>
                       <div className="mb-5">
                         <h3 className="text-xl sm:text-2xl font-bold text-foreground">{group.title}</h3>
@@ -511,7 +511,7 @@ const Majoitukset = ({ lang = "fi" }: MajoituksetProps) => {
                         ))}
                       </div>
                     </section>
-                  </ScrollReveal>
+                  </div>
                 ))}
               </div>
             ) : (
