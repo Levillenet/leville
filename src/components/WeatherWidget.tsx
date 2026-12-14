@@ -130,12 +130,14 @@ const WeatherWidget = ({ compact = false }: WeatherWidgetProps) => {
   return (
     <div className={`flex items-center gap-1.5 sm:gap-2 text-foreground whitespace-nowrap [&>svg]:shrink-0 ${compact ? "flex-wrap sm:flex-nowrap" : "shrink-0"}`}>
       {getWeatherIcon(weather.weatherCode)}
-      <span className="font-semibold text-sm sm:text-base" title={tempTitle} data-testid="current-temp">
-        {weather.temperature}°C
+      <span className={compact ? "inline-flex flex-col leading-tight" : "inline-flex items-center gap-2"}>
+        <span className="font-semibold text-sm sm:text-base" title={tempTitle} data-testid="current-temp">
+          {weather.temperature}°C
+        </span>
+        {measuredTime && (
+          <span className={`${compact ? "text-[10px]" : "text-xs"} opacity-70`}>{isEnglish ? "Levi centre" : "Levin keskusta"}</span>
+        )}
       </span>
-      {!compact && measuredTime && (
-        <span className="text-xs opacity-70">{isEnglish ? "Levi centre" : "Levin keskusta"}</span>
-      )}
       {!compact && weather.minTemp24h !== null && (
         <>
           <span className="text-muted-foreground">|</span>
