@@ -1,5 +1,5 @@
 # Tehtävät
-- [ ] Vaihda yläpalkin nykyinen lämpötila Shelly Add-on -ulkoanturin Levin keskustan mittaukseen; säilytä ennuste ja lumimäärä. Shellyn palvelin: https://shelly-51-eu.shelly.cloud. Laite: Shelly 1 Gen 4, Device Id ccba97c876a8. Odottaa Shellyn käyttöavainta (salaisuus SHELLY_AUTH_KEY) ja anturikanavan tarkistusta ennen toteutusta ja tarkistuksia.
+- [x] Yläpalkin nykyinen lämpötila tulee Levin keskustan Shelly-ulkoanturilta (anturi 101, nimellä ”Paluuvesi”); ennuste ja lumimäärä ennallaan. Yli 30 min vanha tai puuttuva mittaus → näytetään ennustearvio. 5 testiä läpi, FI/EN tarkistettu puhelimella ja tietokoneella.
 - [x] Korosta lumiraportin graafissa kuluvaa vuotta muuttamatta mittausdataa; 3 testiä läpi, FI/EN tarkistettu puhelimella ja tietokoneella sekä oikealla FMI-datalla.
 - [x] Havainnollista pumppujen nykyiset puhallussuunnat ja palautuksen oletukset kuvilla muuttamatta asetuksia; 17 testiä läpi ja B1–B4 tarkistettu kirjautuneena puhelimella ja tietokoneella.
 - [x] Lisää pumppukohtainen puhallussuunnan palautus säädettävällä viiveellä; testaa asetusten tallennus ja palautussäännöt.

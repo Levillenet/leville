@@ -7,7 +7,25 @@ interface WeatherData {
   weatherCode: number;
   snowDepth: number | null;
   minTemp24h: number | null;
+  /** ISO time of the Levi centre sensor reading; null when the forecast value is shown instead. */
+  measuredAt: string | null;
 }
+
+const SENSOR_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/outdoor-temperature`;
+
+/** Levi centre outdoor sensor; null whenever no fresh measurement is available. */
+const fetchSensor = async (): Promise<{ temperature: number; measuredAt: string } | null> => {
+  try {
+    const res = await fetch(SENSOR_URL, {
+      headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    return typeof d?.temperature === "number" && typeof d?.measuredAt === "string" ? d : null;
+  } catch {
+    return null;
+  }
+};
 
 interface WeatherWidgetProps {
   compact?: boolean;
@@ -36,9 +54,12 @@ const WeatherWidget = ({ compact = false }: WeatherWidgetProps) => {
     const fetchWeather = async () => {
       try {
         // Kittilä coordinates: 67.6603° N, 24.9076° E (more accurate valley temperatures)
-        const response = await fetch(
+        const [response, sensor] = await Promise.all([
+          fetch(
           "https://api.open-meteo.com/v1/forecast?latitude=67.6603&longitude=24.9076&current=temperature_2m,weather_code,snow_depth&hourly=temperature_2m&forecast_hours=24&timezone=Europe%2FHelsinki"
-        );
+          ),
+          fetchSensor(),
+        ]);
         const data = await response.json();
         
         let minTemp24h: number | null = null;
@@ -51,10 +72,11 @@ const WeatherWidget = ({ compact = false }: WeatherWidgetProps) => {
         
         if (data.current) {
           setWeather({
-            temperature: Math.round(data.current.temperature_2m),
+            temperature: Math.round(sensor ? sensor.temperature : data.current.temperature_2m),
             weatherCode: data.current.weather_code,
             snowDepth: data.current.snow_depth !== undefined ? Math.round(data.current.snow_depth * 100) : null, // Convert m to cm
             minTemp24h,
+            measuredAt: sensor?.measuredAt ?? null,
           });
         }
       } catch (error) {
@@ -90,11 +112,30 @@ const WeatherWidget = ({ compact = false }: WeatherWidgetProps) => {
 
   const snowLabel = isEnglish ? "snow" : "lunta";
   const coldestLabel = isEnglish ? "coldest in 24h" : "kylmin 24h:ssa";
+  const measuredTime = weather.measuredAt
+    ? new Date(weather.measuredAt).toLocaleTimeString("fi-FI", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Helsinki",
+      })
+    : null;
+  const tempTitle = measuredTime
+    ? isEnglish
+      ? `Levi centre, measured at ${measuredTime}`
+      : `Levin keskusta, mitattu klo ${measuredTime}`
+    : isEnglish
+      ? "Forecast estimate – no fresh measurement from Levi centre"
+      : "Ennustearvio – Levin keskustan tuoretta mittausta ei saatavilla";
 
   return (
     <div className={`flex items-center gap-1.5 sm:gap-2 text-foreground whitespace-nowrap [&>svg]:shrink-0 ${compact ? "flex-wrap sm:flex-nowrap" : "shrink-0"}`}>
       {getWeatherIcon(weather.weatherCode)}
-      <span className="font-semibold text-sm sm:text-base">{weather.temperature}°C</span>
+      <span className="font-semibold text-sm sm:text-base" title={tempTitle} data-testid="current-temp">
+        {weather.temperature}°C
+      </span>
+      {!compact && measuredTime && (
+        <span className="text-xs opacity-70">{isEnglish ? "Levi centre" : "Levin keskusta"}</span>
+      )}
       {!compact && weather.minTemp24h !== null && (
         <>
           <span className="text-muted-foreground">|</span>

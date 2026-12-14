@@ -28,3 +28,4 @@
 - public/levi-3d/ is a finished static 3D map app kept byte-for-byte as delivered (noindex, not in sitemap); the site embeds it only through the click-to-load Levi3DMap component, because its assets are heavy.
 - Pump vane recovery uses the pure `_shared/vaneRecovery.ts` rules in the existing MELCloud API and cron; capability-gated axis-only commands and persisted timers prevent unrelated setting changes or extra polling.
 - Vane direction graphics share the axis-specific presentation mapping in `src/lib/vaneDirection.ts`; depict relative positions, not measured angles, and never infer unsupported states.
+- The header's current temperature comes from the outdoor-temperature function (Shelly cloud, key server-side only, shared cached read); freshness and plausibility rules live in `_shared/shellyTemp.ts`, and the widget falls back to the forecast value so a stale sensor reading is never shown as current.
