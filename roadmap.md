@@ -1,4 +1,5 @@
 # Tehtävät
+- [ ] Vaihda yläpalkin nykyinen lämpötila Shelly Add-on -ulkoanturin Levin keskustan mittaukseen; säilytä ennuste ja lumimäärä. Odottaa Shellyn pilvipalvelimen osoitetta, oikean laitteen/anturikanavan yksilöintiä ja suojattua yhteyttä ennen toteutusta ja tarkistuksia.
 - [x] Korosta lumiraportin graafissa kuluvaa vuotta muuttamatta mittausdataa; 3 testiä läpi, FI/EN tarkistettu puhelimella ja tietokoneella sekä oikealla FMI-datalla.
 - [x] Havainnollista pumppujen nykyiset puhallussuunnat ja palautuksen oletukset kuvilla muuttamatta asetuksia; 17 testiä läpi ja B1–B4 tarkistettu kirjautuneena puhelimella ja tietokoneella.
 - [x] Lisää pumppukohtainen puhallussuunnan palautus säädettävällä viiveellä; testaa asetusten tallennus ja palautussäännöt.
