@@ -997,69 +997,16 @@ async function getDeviceHistory(deviceId: number, period: '24h' | '7d' | '30d', 
 
   const startDate = new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString();
 
-  // Fetch temperature history (include actual_outdoor_temp from Open-Meteo)
-  const { data: history, error: historyError } = await supabase
-    .from('heat_pump_history')
-    .select('room_temperature, set_temperature, outdoor_temperature, actual_outdoor_temp, operating_state, fan_speed, power, recorded_at')
-    .eq('device_id', deviceId)
-    .gte('recorded_at', startDate)
-    .order('recorded_at', { ascending: true });
-
+  // Aggregate in SQL so 7d/30d cover every observation, not a capped API page.
+  const { data: history, error: historyError } = await supabase.rpc('heat_pump_chart_history', {
+    p_device_id: deviceId,
+    p_start: startDate,
+    p_hourly: aggregation === 'hourly',
+  });
   if (historyError) {
     throw new Error(`Failed to fetch history: ${historyError.message}`);
   }
-
-  // Aggregate to hourly if requested (for 7d and 30d views)
-  let processedHistory = history || [];
-  if (aggregation === 'hourly' && processedHistory.length > 0) {
-    const hourlyMap = new Map<string, {
-      room_temps: number[];
-      set_temps: number[];
-      outdoor_temps: number[];
-      actual_outdoor_temps: number[];
-      states: string[];
-      recorded_at: string;
-    }>();
-
-    processedHistory.forEach((h: any) => {
-      const date = new Date(h.recorded_at);
-      date.setMinutes(0, 0, 0);
-      const hourKey = date.toISOString();
-
-      if (!hourlyMap.has(hourKey)) {
-        hourlyMap.set(hourKey, {
-          room_temps: [],
-          set_temps: [],
-          outdoor_temps: [],
-          actual_outdoor_temps: [],
-          states: [],
-          recorded_at: hourKey,
-        });
-      }
-
-      const bucket = hourlyMap.get(hourKey)!;
-      bucket.room_temps.push(h.room_temperature);
-      bucket.set_temps.push(h.set_temperature);
-      if (h.outdoor_temperature !== null) bucket.outdoor_temps.push(h.outdoor_temperature);
-      if (h.actual_outdoor_temp !== null) bucket.actual_outdoor_temps.push(h.actual_outdoor_temp);
-      bucket.states.push(h.operating_state);
-    });
-
-    processedHistory = Array.from(hourlyMap.values()).map(bucket => ({
-      room_temperature: bucket.room_temps.reduce((a, b) => a + b, 0) / bucket.room_temps.length,
-      set_temperature: bucket.set_temps.reduce((a, b) => a + b, 0) / bucket.set_temps.length,
-      outdoor_temperature: bucket.outdoor_temps.length > 0 
-        ? bucket.outdoor_temps.reduce((a, b) => a + b, 0) / bucket.outdoor_temps.length 
-        : null,
-      actual_outdoor_temp: bucket.actual_outdoor_temps.length > 0 
-        ? bucket.actual_outdoor_temps.reduce((a, b) => a + b, 0) / bucket.actual_outdoor_temps.length 
-        : null,
-      operating_state: bucket.states.includes('DEFROST') ? 'DEFROST' : bucket.states[0],
-      recorded_at: bucket.recorded_at,
-      fan_speed: 0,
-      power: true,
-    }));
-  }
+  const processedHistory = history || [];
 
   // Fetch defrost logs
   const { data: defrostLogs, error: defrostError } = await supabase

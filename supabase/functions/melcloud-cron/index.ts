@@ -2,6 +2,7 @@ import { vaneOptions, vaneDecision, vanePayload, vaneCommandAccepted, vaneStateS
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsFor, readJsonBody, isAdminRequest, isCronRequest, unauthorized } from "../_shared/authGuard.ts";
+import { readOutdoorTemperature } from "../_shared/readOutdoorTemperature.ts";
 
 
 const MELCLOUD_BASE_URL = 'https://app.melcloud.com/Mitsubishi.Wifi.Client';
@@ -563,6 +564,7 @@ serve(async (req) => {
     
     // Fetch actual outdoor temperature from Open-Meteo (same for all devices in Levi)
     const actualOutdoorTemp = await fetchOutdoorTemperature();
+    const shellyReading = await readOutdoorTemperature(Deno.env.get('SUPABASE_URL') ?? '');
     
     const contextKey = await login();
     const devices = await getDevices(contextKey);
@@ -679,6 +681,8 @@ serve(async (req) => {
       set_temperature: number;
       outdoor_temperature: number | null;
       actual_outdoor_temp: number | null;
+      shelly_outdoor_temp: number | null;
+      shelly_measured_at: string | null;
       operating_state: OperatingState;
       fan_speed: number;
       power: boolean;
@@ -756,6 +760,8 @@ serve(async (req) => {
         set_temperature: device.SetTemperature,
         outdoor_temperature: device.OutdoorTemperature ?? null,
         actual_outdoor_temp: actualOutdoorTemp,
+        shelly_outdoor_temp: shellyReading?.temperature ?? null,
+        shelly_measured_at: shellyReading?.measuredAt ?? null,
         operating_state: operatingState,
         fan_speed: actualFanSpeed,
         power: device.Power,

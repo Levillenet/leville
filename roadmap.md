@@ -1,4 +1,5 @@
 # Tehtävät
+- [x] Käytä lämpöpumppujen graafissa omaa Shelly-ulkolämpötilaa; mittausaika tallentui normaalissa tarkistuksessa kaikille 13 pumpulle. 33 testiä läpi; oikea historia ja tuntikoosteet tarkistettu kaikilla aikaväleillä puhelimella ja tietokoneella, pumpun ohjaus ennallaan.
 - [x] Yläpalkin nykyinen lämpötila tulee Levin keskustan Shelly-ulkoanturilta (anturi 101, nimellä ”Paluuvesi”); ennuste ja lumimäärä ennallaan. Yli 30 min vanha tai puuttuva mittaus → näytetään ennustearvio. 5 testiä läpi, FI/EN tarkistettu puhelimella ja tietokoneella.
 - [x] Korosta lumiraportin graafissa kuluvaa vuotta muuttamatta mittausdataa; 3 testiä läpi, FI/EN tarkistettu puhelimella ja tietokoneella sekä oikealla FMI-datalla.
 - [x] Havainnollista pumppujen nykyiset puhallussuunnat ja palautuksen oletukset kuvilla muuttamatta asetuksia; 17 testiä läpi ja B1–B4 tarkistettu kirjautuneena puhelimella ja tietokoneella.

@@ -1095,6 +1095,8 @@ export type Database = {
           recorded_at: string | null
           room_temperature: number | null
           set_temperature: number | null
+          shelly_measured_at: string | null
+          shelly_outdoor_temp: number | null
         }
         ComputedFields: never
         Insert: {
@@ -1109,6 +1111,8 @@ export type Database = {
           recorded_at?: string | null
           room_temperature?: number | null
           set_temperature?: number | null
+          shelly_measured_at?: string | null
+          shelly_outdoor_temp?: number | null
         }
         Update: {
           actual_outdoor_temp?: number | null
@@ -1122,6 +1126,8 @@ export type Database = {
           recorded_at?: string | null
           room_temperature?: number | null
           set_temperature?: number | null
+          shelly_measured_at?: string | null
+          shelly_outdoor_temp?: number | null
         }
         Relationships: []
       }
@@ -2340,6 +2346,21 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      heat_pump_chart_history: {
+        Args: { p_device_id: number; p_hourly: boolean; p_start: string }
+        Returns: {
+          actual_outdoor_temp: number
+          fan_speed: number
+          operating_state: string
+          outdoor_temperature: number
+          power: boolean
+          recorded_at: string
+          room_temperature: number
+          set_temperature: number
+          shelly_measured_at: string
+          shelly_outdoor_temp: number
+        }[]
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       prune_heat_pump_history: {

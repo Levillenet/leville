@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getAdminToken } from "@/lib/adminSession";
+import { heatPumpOutdoor } from "@/lib/heatPumpOutdoor";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,8 @@ interface HistoryPoint {
   set_temperature: number;
   outdoor_temperature: number | null;
   actual_outdoor_temp: number | null; // Open-Meteo temperature
+  shelly_outdoor_temp?: number | null;
+  shelly_measured_at?: string | null;
   operating_state: string;
   recorded_at: string;
 }
@@ -110,14 +113,19 @@ const HeatPumpHistory = ({ deviceId, deviceName, open, onOpenChange }: HeatPumpH
     return date.toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
   };
 
-  // Process chart data - prefer actual_outdoor_temp from Open-Meteo over MELCloud value
-  const chartData = data?.history?.map((point) => ({
-    time: point.recorded_at,
-    roomTemp: point.room_temperature,
-    setTemp: point.set_temperature,
-    outdoorTemp: point.actual_outdoor_temp ?? point.outdoor_temperature,
-    isDefrost: point.operating_state === 'DEFROST' ? point.room_temperature : null,
-  })) || [];
+  // Prefer the recorded sensor reading; never substitute the pump's outdoor value.
+  const chartData = data?.history?.map((point) => {
+    const outdoor = heatPumpOutdoor(point);
+    return {
+      time: point.recorded_at,
+      roomTemp: point.room_temperature,
+      setTemp: point.set_temperature,
+      outdoorTemp: outdoor.temperature,
+      outdoorSource: outdoor.source,
+      outdoorMeasuredAt: outdoor.measuredAt,
+      isDefrost: point.operating_state === 'DEFROST' ? point.room_temperature : null,
+    };
+  }) || [];
 
   // Find defrost periods for reference areas
   const defrostAreas = data?.defrostLogs?.map((log) => ({
@@ -261,7 +269,10 @@ const HeatPumpHistory = ({ deviceId, deviceName, open, onOpenChange }: HeatPumpH
                     <Thermometer className="w-4 h-4" />
                     Lämpötilahistoria {period === '24h' ? '(5 min välein)' : '(tuntikohtainen)'}
                   </h4>
-                  <div className="h-80 w-full">
+                  <p className="text-xs text-muted-foreground">
+                    Ulkolämpötila: {Array.from(new Set(chartData.map(d => d.outdoorSource).filter(Boolean))).join(' / ') || 'Ei havaintoja'}
+                  </p>
+                  <div className="h-80 w-full" data-testid="heat-pump-temperature-chart">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -279,18 +290,23 @@ const HeatPumpHistory = ({ deviceId, deviceName, open, onOpenChange }: HeatPumpH
                         />
                         <Tooltip 
                           labelFormatter={(label) => new Date(label).toLocaleString('fi-FI')}
-                          formatter={(value: number, name: string) => {
+                          formatter={(value: number, name: string, item) => {
                             const labels: Record<string, string> = {
                               roomTemp: 'Huonelämpötila',
                               setTemp: 'Tavoite',
                               outdoorTemp: 'Ulkolämpötila',
                             };
-                            return [`${value?.toFixed(1)}°C`, labels[name] || name];
+                            const measurement = item.payload?.outdoorMeasuredAt;
+                            const source = item.payload?.outdoorSource;
+                            const outdoorLabel = source ? `Ulkolämpötila · ${source}${measurement ? ` · mitattu ${new Date(measurement).toLocaleString('fi-FI')}` : ''}` : labels[name];
+                            return [`${value?.toFixed(1)}°C`, name === 'outdoorTemp' ? outdoorLabel : labels[name] || name];
                           }}
                           contentStyle={{
                             backgroundColor: 'hsl(var(--background))',
                             border: '1px solid hsl(var(--border))',
                             borderRadius: '8px',
+                            maxWidth: '280px',
+                            whiteSpace: 'normal',
                           }}
                         />
                         <Legend 
