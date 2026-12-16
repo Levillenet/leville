@@ -706,12 +706,6 @@ const Levi = ({ lang = "fi" }: LeviProps) => {
             {/* Christmas CTA — full width, festive */}
             <section className="mb-12 sm:mb-16">
               <Card className="relative overflow-hidden border-red-500/50 bg-gradient-to-br from-red-700 via-red-900 to-red-950 shadow-2xl shadow-red-900/40">
-                {/* Aurora glows */}
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute -top-16 -left-10 w-72 h-40 rounded-full bg-emerald-400/25 blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
-                  <div className="absolute -top-10 right-0 w-80 h-40 rounded-full bg-purple-500/25 blur-3xl animate-pulse" style={{ animationDuration: '5s', animationDelay: '1s' }} />
-                  <div className="absolute top-0 left-1/3 w-60 h-32 rounded-full bg-cyan-400/15 blur-3xl animate-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
-                </div>
                 {/* Snowflakes & sparkles */}
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
                   <Snowflake className="absolute top-4 left-6 w-4 h-4 text-white/50 animate-pulse" style={{ animationDelay: '0s' }} />

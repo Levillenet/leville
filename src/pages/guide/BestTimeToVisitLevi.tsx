@@ -489,7 +489,6 @@ const BestTimeToVisitLevi = ({ lang = "fi" }: BestTimeToVisitLeviProps) => {
           <section className="mb-12">
             <Card className="glass-card border-border/30 p-6">
               <div className="flex items-start gap-3">
-                <Sparkles className="w-6 h-6 text-primary mt-1 flex-shrink-0" />
                 <div>
                   <h2 className="text-xl font-bold text-foreground mb-2">{t.northernLights.title}</h2>
                   <p className="text-muted-foreground mb-3 leading-relaxed">{t.northernLights.content}</p>

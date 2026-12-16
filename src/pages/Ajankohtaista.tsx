@@ -9,7 +9,7 @@ import JsonLd from "@/components/JsonLd";
 import { getWebsiteSchema } from "@/utils/structuredData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Sparkles, Clock, Flame, ArrowRight } from "lucide-react";
+import { Calendar, Clock, Flame, ArrowRight } from "lucide-react";
 import { getTranslations, Language, routeConfig } from "@/translations";
 import ScrollReveal from "@/components/ScrollReveal";
 import StickyBookingBar from "@/components/StickyBookingBar";
@@ -62,7 +62,6 @@ const Ajankohtaista = ({ lang = "fi" }: AjankohtaistaProps) => {
             <ScrollReveal>
               <section className="text-center mb-16">
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary mb-6">
-                  <Sparkles className="w-4 h-4" />
                   <span className="text-sm font-medium">{t.badge}</span>
                 </div>
                 <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">

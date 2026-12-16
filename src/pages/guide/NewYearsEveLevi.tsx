@@ -10,7 +10,7 @@ import JsonLd from "@/components/JsonLd";
 import { getWebsiteSchema, getArticleSchema, getFAQSchema } from "@/utils/structuredData";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles, Star, Info, Heart, PartyPopper, Users, Utensils, Music } from "lucide-react";
+import { ArrowRight, Star, Info, Heart, PartyPopper, Users, Utensils, Music } from "lucide-react";
 import ReadNextSection from "@/components/guide/ReadNextSection";
 import GuideDisclaimer from "@/components/guide/GuideDisclaimer";
 import { Language } from "@/translations";
@@ -247,9 +247,6 @@ const NewYearsEveLevi = ({ lang = "fi" }: NewYearsEveLeviProps) => {
             {/* Atmosphere */}
             <section className="mb-12">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5 text-primary" />
-                </div>
                 <h2 className="text-2xl font-bold text-foreground">{t.sections.atmosphere.title}</h2>
               </div>
               <p className="text-muted-foreground">{t.sections.atmosphere.content}</p>

@@ -17,7 +17,7 @@ import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarPicker } from "@/components/ui/calendar";
-import { Calendar, Clock, ExternalLink, ArrowRight, MessageCircle, Sparkles, Ticket, Flame, Users } from "lucide-react";
+import { Calendar, Clock, ExternalLink, ArrowRight, MessageCircle, Ticket, Flame, Users } from "lucide-react";
 
 import { Language } from "@/translations";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -1033,7 +1033,6 @@ const Akkilahdot = ({ lang = "fi" }: AkkilahdotProps) => {
           {/* Last-minute offer badge - always shown */}
           <div className="absolute top-3 left-3 z-20">
             <Badge className="bg-gradient-to-r from-amber-500 to-red-500 text-white border-0 px-3 py-1.5 text-xs font-bold shadow-lg tracking-wide">
-              <Sparkles className="w-3.5 h-3.5 mr-1" />
               {x.offer}
             </Badge>
           </div>
@@ -1341,7 +1340,6 @@ const Akkilahdot = ({ lang = "fi" }: AkkilahdotProps) => {
               <ScrollReveal>
                 <section className="max-w-2xl mx-auto mb-16">
                   <div className="glass-card border-primary/30 rounded-xl p-8 md:p-10 text-center">
-                    <Sparkles className="w-10 h-10 text-primary mx-auto mb-4" />
                     <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-3">
                       {disabledContent[lang].heading}
                     </h2>

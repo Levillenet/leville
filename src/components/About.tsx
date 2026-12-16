@@ -144,9 +144,6 @@ const About = ({ lang = "fi" }: AboutProps) => {
 
   return (
     <section id="majoitukset" className="py-16 md:py-24 bg-gradient-to-b from-background via-leville-dark/20 to-background relative overflow-hidden">
-      {/* Subtle decorations */}
-      <div className="absolute top-1/2 -left-32 w-64 h-64 bg-leville-turquoise/5 rounded-full blur-3xl" />
-      <div className="absolute bottom-1/4 -right-32 w-48 h-48 bg-aurora-green/5 rounded-full blur-3xl" />
       
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-10 md:gap-16 lg:gap-20 items-center">
@@ -241,9 +238,6 @@ const About = ({ lang = "fi" }: AboutProps) => {
                 <ChevronRight className="w-5 h-5" />
               </button>
               
-              {/* Decorative glow */}
-              <div className="absolute -bottom-8 -right-8 w-32 h-32 bg-leville-turquoise/15 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -top-6 -left-6 w-24 h-24 bg-aurora-green/10 rounded-full blur-2xl pointer-events-none" />
 
               {/* Clickable image indicators */}
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">

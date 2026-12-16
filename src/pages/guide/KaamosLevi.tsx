@@ -10,7 +10,7 @@ import JsonLd from "@/components/JsonLd";
 import { getArticleSchema, getFAQSchema, getBreadcrumbSchema } from "@/utils/structuredData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Moon, Camera, Sparkles, Snowflake, Shirt } from "lucide-react";
+import { ArrowRight, Moon, Camera, Snowflake, Shirt } from "lucide-react";
 import ReadNextSection, { ReadNextLink } from "@/components/guide/ReadNextSection";
 import GuideDisclaimer from "@/components/guide/GuideDisclaimer";
 import { Language } from "@/translations";
@@ -368,7 +368,6 @@ const KaamosLevi = ({ lang = "fi" }: KaamosLeviProps) => {
             {/* Aurora */}
             <section className="mb-12">
               <h2 className="text-2xl font-bold text-foreground mb-4 flex items-center gap-2">
-                <Sparkles className="w-6 h-6 text-primary" />
                 {t.aurora.title}
               </h2>
               <p className="text-muted-foreground mb-4">{t.aurora.body}</p>

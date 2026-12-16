@@ -1,8 +1,7 @@
-import { Maximize, DoorOpen, Bed, Users, MapPin, ExternalLink, PawPrint, Flame, Accessibility, Droplets, ArrowRight, Mountain, Waves, ChevronLeft, ChevronRight, X, Loader2 } from "lucide-react";
+import { MapPin, ExternalLink, ArrowRight, Mountain, ChevronLeft, ChevronRight, X, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -124,6 +123,15 @@ const PropertyCard = ({
     };
   }, [lightboxOpen, gallery.length]);
 
+  const firstHighlight = property.highlights?.[0];
+  const amenities = [
+    property.sauna && L.sauna,
+    property.fireplace && L.fireplace,
+    property.hotTub && L.hotTub,
+    property.petsAllowed && L.pets,
+    property.accessible && L.accessible,
+  ].filter(Boolean);
+
   return (
     <Card className="group relative overflow-hidden transition-shadow duration-300 hover:shadow-lg hover:shadow-primary/10 border-border/60 flex flex-col">
       {/* Hero image / gallery */}
@@ -150,7 +158,12 @@ const PropertyCard = ({
             <Mountain className="w-14 h-14" aria-hidden="true" />
           </div>
         )}
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-background/90 text-foreground backdrop-blur">
+        {firstHighlight && (
+          <span className="absolute top-3 left-3 text-xs font-medium px-2 py-1 rounded bg-background/90 text-foreground">
+            {lang === "fi" ? (highlightFi[firstHighlight] ?? firstHighlight) : firstHighlight}
+          </span>
+        )}
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-background/90 text-foreground backdrop-blur">
           <MapPin className="w-3 h-3 text-primary" /> {displayLocation}
         </span>
         {hasMultiple && (
@@ -180,7 +193,7 @@ const PropertyCard = ({
 
       <CardContent className="p-5 sm:p-6 flex flex-col gap-4 flex-grow">
         {displayYear && (
-          <span className="inline-block self-start text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary">
+          <span className="text-xs text-muted-foreground">
             {displayYear}
           </span>
         )}
@@ -209,70 +222,24 @@ const PropertyCard = ({
           {displayDescription}
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Maximize className="w-4 h-4 text-primary" />
-            <span>{property.sqm} m²</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <DoorOpen className="w-4 h-4 text-primary" />
-            <span>{property.bedrooms === 0 ? L.studio : `${property.bedrooms} ${L.br}`}</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Bed className="w-4 h-4 text-primary" />
-            <span>{totalBeds} {L.beds}</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Users className="w-4 h-4 text-primary" />
-            <span>{property.guestRange}</span>
-          </div>
-        </div>
+        <p className="text-sm text-foreground/80">
+          {property.sqm} m² · {property.bedrooms === 0 ? L.studio : `${property.bedrooms} ${L.br}`} · {totalBeds} {L.beds} · {property.guestRange}
+        </p>
 
-        <div className="flex flex-wrap gap-1.5">
-          {property.highlights?.map((h) => (
-            <Badge key={h} variant="secondary" className="bg-primary/15 text-primary border-primary/30 text-xs">
-              {lang === "fi" ? (highlightFi[h] ?? h) : h}
-            </Badge>
-          ))}
-          {property.sauna && (
-            <Badge variant="secondary" className="gap-1 bg-primary/15 text-primary border-primary/30 text-xs">
-              <Droplets className="w-3 h-3" /> {L.sauna}
-            </Badge>
-          )}
-          {property.fireplace && (
-            <Badge variant="secondary" className="gap-1 text-xs">
-              <Flame className="w-3 h-3" /> {L.fireplace}
-            </Badge>
-          )}
-          {property.hotTub && (
-            <Badge variant="secondary" className="gap-1 bg-primary/15 text-primary border-primary/30 text-xs">
-              <Waves className="w-3 h-3" /> {L.hotTub}
-            </Badge>
-          )}
-          {property.petsAllowed && (
-            <Badge variant="secondary" className="gap-1 text-xs">
-              <PawPrint className="w-3 h-3" /> {L.pets}
-            </Badge>
-          )}
-          {property.accessible && (
-            <Badge variant="secondary" className="gap-1 text-xs">
-              <Accessibility className="w-3 h-3" /> {L.accessible}
-            </Badge>
-          )}
-        </div>
+        {amenities.length > 0 && (
+          <p className="text-sm text-muted-foreground">{amenities.join(" · ")}</p>
+        )}
 
-        <div className="mt-auto flex flex-col sm:flex-row gap-2 pt-2">
-          <Button asChild className="gap-2 flex-1">
+        <div className="mt-auto flex flex-col gap-3 pt-2">
+          <Button asChild className="gap-2 w-full">
             <a href={property.bookingUrl} target="_blank" rel="noopener noreferrer">
               {resolvedBookLabel} <ExternalLink className="w-4 h-4" />
             </a>
           </Button>
           {detailHref && (
-            <Button asChild variant="outline" className="gap-1 flex-1">
-              <Link to={detailHref}>
+            <Link to={detailHref} className="inline-flex items-center gap-1 self-center text-sm font-medium text-primary hover:underline underline-offset-4">
                 {detailLabel} <ArrowRight className="w-4 h-4" />
-              </Link>
-            </Button>
+            </Link>
           )}
         </div>
       </CardContent>

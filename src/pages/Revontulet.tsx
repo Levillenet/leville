@@ -10,7 +10,7 @@ import JsonLd from "@/components/JsonLd";
 import { getWebsiteSchema, getArticleSchema } from "@/utils/structuredData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Sparkles, MapPin, Clock, Eye, Home, ExternalLink, Smartphone, Video } from "lucide-react";
+import { MapPin, Clock, Eye, Home, ExternalLink, Smartphone, Video } from "lucide-react";
 import AuroraForecast from "@/components/AuroraForecast";
 import { AuroraAlertSubscribe } from "@/components/AuroraAlertSubscribe";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -349,7 +349,6 @@ const Revontulet = ({ lang = "fi" }: RevontuletProps) => {
             <ScrollReveal>
               <section className="text-center mb-16">
                 <div className="inline-flex items-center gap-2 mb-4">
-                  <Sparkles className="w-6 h-6 text-purple-400" />
                   <span className="text-purple-400 font-medium">Aurora Borealis</span>
                 </div>
                 <h1 className="text-4xl md:text-5xl font-serif font-bold text-foreground mb-4">

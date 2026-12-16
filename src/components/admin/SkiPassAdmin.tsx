@@ -15,7 +15,6 @@ import {
   Settings, 
   Save,
   Info,
-  Sparkles,
   Percent,
   Loader2
 } from "lucide-react";
@@ -347,7 +346,6 @@ const SkiPassAdmin = ({ isViewer = false }: SkiPassAdminProps) => {
               
               <div className="bg-background/50 p-3 rounded-lg border border-amber-500/20">
                 <div className="flex items-center gap-2 mb-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
                   <span className="font-semibold text-foreground">Äkkilähtö tarjous</span>
                 </div>
                 <p className="text-muted-foreground text-xs">
@@ -504,7 +502,6 @@ const SkiPassAdmin = ({ isViewer = false }: SkiPassAdminProps) => {
                                 )}
                                 {localPeriodSettings.specialOffer && (
                                   <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30">
-                                    <Sparkles className="w-3 h-3 mr-1" />
                                     Erikoistarjous
                                   </Badge>
                                 )}

@@ -174,10 +174,6 @@ const PropertyGuide = () => {
             </div>
           ) : (
             <div className="h-64 sm:h-80 md:h-96 relative overflow-hidden bg-gradient-to-br from-leville-dark via-leville-dark to-leville-turquoise/20">
-              <div className="absolute inset-0 opacity-20">
-                <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-leville-turquoise/30 blur-3xl" />
-                <div className="absolute bottom-1/4 right-1/4 w-48 h-48 rounded-full bg-primary/20 blur-3xl" />
-              </div>
             </div>
           )}
           <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">

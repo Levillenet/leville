@@ -10,7 +10,7 @@ import JsonLd from "@/components/JsonLd";
 import { getWebsiteSchema, getArticleSchema, getBreadcrumbSchema, getFAQSchema } from "@/utils/structuredData";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Sun, TreePine, Mountain, ArrowRight, Star, Bike, Fish, Thermometer, Tag, Sparkles } from "lucide-react";
+import { Sun, TreePine, Mountain, ArrowRight, Star, Bike, Fish, Thermometer, Tag } from "lucide-react";
 import ReadNextSection from "@/components/guide/ReadNextSection";
 import GuideDisclaimer from "@/components/guide/GuideDisclaimer";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -483,11 +483,10 @@ const SummerInLevi = ({ lang = "fi" }: SummerInLeviProps) => {
                   <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-500 shadow-xl">
                     <div className="absolute inset-0 opacity-20 pointer-events-none">
                       <Sun className="absolute top-4 right-6 w-24 h-24 text-white" />
-                      <Sparkles className="absolute bottom-4 left-6 w-16 h-16 text-white" />
                     </div>
                     <div className="relative z-10 p-6 md:p-10 text-white">
                       <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-3 py-1 text-xs font-semibold mb-4">
-                        <Sparkles className="w-3.5 h-3.5" /> {c.badge}
+                        {c.badge}
                       </div>
                       <h2 className="text-2xl md:text-3xl font-extrabold mb-3 leading-tight">
                         {c.title}

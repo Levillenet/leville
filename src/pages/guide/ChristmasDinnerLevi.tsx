@@ -23,7 +23,6 @@ import reindeerStewPots from "@/assets/seasons/reindeer-stew-pots.jpg";
 import {
   Star,
   Gift,
-  Sparkles,
   TreePine,
   Wine,
   UtensilsCrossed,
@@ -242,7 +241,6 @@ const ChristmasDinnerLevi = () => {
             <div className="container mx-auto px-4 relative z-10 text-center">
               <div className="flex justify-center gap-2 mb-4">
                 <Star className="w-5 h-5 text-amber-300" />
-                <Sparkles className="w-5 h-5 text-amber-400" />
                 <Star className="w-5 h-5 text-amber-300" />
               </div>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4">
@@ -333,7 +331,7 @@ const ChristmasDinnerLevi = () => {
                         <p className="text-xs text-muted-foreground">📞 {r.contact}</p>
                       )}
                       <div className="bg-amber-50/70 border border-amber-100 rounded-lg p-2.5">
-                        <p className="text-xs text-amber-900"><Sparkles className="w-3 h-3 inline mr-1 text-amber-500" /><strong>Tip:</strong> {r.tip}</p>
+                        <p className="text-xs text-amber-900"><strong>Tip:</strong> {r.tip}</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -387,7 +385,7 @@ const ChristmasDinnerLevi = () => {
                           </p>
                         )}
                         <div className="bg-emerald-50/70 border border-emerald-100 rounded-lg p-2.5">
-                          <p className="text-xs text-emerald-900"><Sparkles className="w-3 h-3 inline mr-1 text-emerald-500" /><strong>Tip:</strong> {c.tip}</p>
+                          <p className="text-xs text-emerald-900"><strong>Tip:</strong> {c.tip}</p>
                         </div>
                       </CardContent>
                     </Card>
@@ -399,7 +397,6 @@ const ChristmasDinnerLevi = () => {
             {/* Practical Tips */}
             <section className="mb-12 sm:mb-16">
               <h2 className="text-2xl sm:text-3xl font-bold text-[#7F1D1D] mb-6 flex items-center gap-2">
-                <Sparkles className="w-6 h-6 text-amber-600" />
                 Practical Tips for Christmas Dinner in Levi
               </h2>
               <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-5 sm:p-7">

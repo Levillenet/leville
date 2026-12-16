@@ -121,8 +121,6 @@ const Features = ({ lang = "fi" }: FeaturesProps) => {
                   </div>
                 </div>
 
-                {/* Decorative glow */}
-                <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-leville-turquoise/10 rounded-full blur-3xl pointer-events-none" />
               </div>
 
               {/* Navigation arrows */}

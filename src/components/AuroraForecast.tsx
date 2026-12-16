@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Sparkles, Activity, Moon, Clock } from "lucide-react";
+import { Activity, Moon, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Language } from "@/translations";
 
@@ -346,9 +346,6 @@ const AuroraForecast = ({ lang = "fi" }: AuroraForecastProps) => {
       <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 via-transparent to-green-500/10 pointer-events-none" />
       <CardHeader className="pb-2">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-purple-400" />
-          </div>
           <CardTitle className="text-lg">{t.title}</CardTitle>
         </div>
       </CardHeader>

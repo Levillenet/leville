@@ -804,7 +804,6 @@ const JouluLapissa = ({ lang = "fi" }: JouluLapissakProps) => {
               <div className="flex justify-center mb-6">
                 <div className="relative">
                   <Snowflake className="w-12 h-12 sm:w-16 sm:h-16 text-primary animate-pulse" />
-                  <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-primary/60 absolute -top-2 -right-2" />
                 </div>
               </div>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-4 sm:mb-6">

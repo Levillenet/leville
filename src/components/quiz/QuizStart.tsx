@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Brain, Sparkles } from "lucide-react";
+import { Brain } from "lucide-react";
 import { motion } from "framer-motion";
 import { Language } from "@/translations";
 
@@ -99,7 +99,6 @@ const QuizStart = ({ onStart, lang = "fi" }: QuizStartProps) => {
 
           <div className="flex items-center justify-center gap-3 sm:gap-4 mb-6 sm:mb-8 text-xs sm:text-sm text-muted-foreground">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
               <span>{c.questions}</span>
             </div>
             <div className="w-1 h-1 rounded-full bg-muted-foreground" />

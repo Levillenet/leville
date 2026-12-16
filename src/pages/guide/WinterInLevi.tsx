@@ -10,7 +10,7 @@ import JsonLd from "@/components/JsonLd";
 import { getWebsiteSchema, getArticleSchema, getBreadcrumbSchema, getFAQSchema } from "@/utils/structuredData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Snowflake, Moon, Thermometer, Mountain, ArrowRight, Star, Sparkles } from "lucide-react";
+import { Snowflake, Moon, Thermometer, Mountain, ArrowRight, Star } from "lucide-react";
 import OptimizedImage from "@/components/OptimizedImage";
 import winterSunset from "@/assets/seasons/winter-sunset.jpg";
 import tykkyTrees from "@/assets/seasons/tykky-trees.jpg";

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 const SeasonQuickSearch = lazy(() => import("@/components/SeasonQuickSearch"));
 import { MapPin, CreditCard, Home } from "lucide-react";
 import { getTranslations, Language } from "@/translations";
@@ -54,28 +54,13 @@ const Hero = ({ lang = "fi" }: HeroProps) => {
   const [previousVisible, setPreviousVisible] = useState(false);
   // First image shows immediately; rest preload only once the page is idle
   const [restLoaded, setRestLoaded] = useState(false);
-  // Decorative layers (aurora + stars) mount after the first paint so they never delay LCP
+  // Slow image zoom starts after the first paint so it never delays LCP
   const [decorReady, setDecorReady] = useState(false);
 
   const fadeTimeoutRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
   const t = getTranslations(lang).hero;
-
-  const starCount = decorReady && typeof window !== "undefined" && window.innerWidth < 768 ? 18 : 32;
-
-  const stars = useMemo(
-    () =>
-      [...Array(starCount)].map((_, i) => ({
-        id: i,
-        left: Math.random() * 100,
-        top: Math.random() * 55,
-        size: Math.random() * 2.5 + 1,
-        delay: Math.random() * 4,
-        duration: 1.5 + Math.random() * 2,
-      })),
-    [starCount]
-  );
 
   const trustIcons = [MapPin, CreditCard, Home];
 
@@ -226,37 +211,6 @@ const Hero = ({ lang = "fi" }: HeroProps) => {
 
         {/* Dark overlay for text readability - optimized with Leville brand colors */}
         <div className="absolute inset-0 bg-gradient-to-b from-leville-dark/75 via-leville-dark/50 to-leville-dark/85 z-[3]" />
-      </div>
-
-      {/* Subtle Aurora overlay effects - mounted after first paint */}
-      {decorReady && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none z-[4]">
-          <div 
-            className="absolute -top-20 left-0 w-[800px] h-[500px] bg-gradient-to-b from-aurora-green/25 via-leville-turquoise/15 to-transparent rounded-full blur-3xl mix-blend-screen animate-aurora-1"
-          />
-          <div
-            className="absolute -top-10 right-0 w-[700px] h-[400px] bg-gradient-to-b from-leville-turquoise/20 via-aurora-green/12 to-transparent rounded-full blur-3xl mix-blend-screen animate-aurora-2"
-          />
-        </div>
-      )}
-
-      {/* Twinkling stars */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none z-[4]">
-        {decorReady && stars.map((star) => (
-
-          <div
-            key={star.id}
-            className="absolute rounded-full bg-white animate-twinkle"
-            style={{
-              left: `${star.left}%`,
-              top: `${star.top}%`,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              '--twinkle-duration': `${star.duration}s`,
-              '--twinkle-delay': `${star.delay}s`,
-            } as React.CSSProperties}
-          />
-        ))}
       </div>
 
       <div className="container mx-auto px-4 relative z-[100]" style={{ overflow: 'visible' }}>

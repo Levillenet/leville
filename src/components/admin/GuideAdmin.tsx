@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Save, ExternalLink, Loader2, GripVertical, Image, Upload, Copy, Link, Sparkles } from "lucide-react";
+import { Plus, Trash2, Save, ExternalLink, Loader2, GripVertical, Image, Upload, Copy, Link } from "lucide-react";
 import { getAdminToken } from "@/lib/adminSession";
 
 interface GuideProperty {
@@ -451,11 +451,7 @@ const GuideAdmin = ({ isViewer }: GuideAdminProps) => {
                     disabled={scraping || !bookingUrl.trim()}
                     size="sm"
                   >
-                    {scraping ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-4 h-4 mr-2" />
-                    )}
+                    {scraping && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                     {scraping ? "Fetching..." : "Fetch"}
                   </Button>
                 </div>
