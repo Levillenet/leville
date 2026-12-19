@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { 
   Language, 
   languageConfig, 
-  getRouteForLanguage, 
   detectLanguageFromPath 
 } from "@/translations";
 
@@ -20,9 +19,10 @@ const LanguageSelector = () => {
   const currentLang = detectLanguageFromPath(location.pathname);
   const currentConfig = languageConfig[currentLang];
 
-  const handleLanguageChange = (lang: Language) => {
+  const handleLanguageChange = async (lang: Language) => {
     if (lang === currentLang) return;
-    const newPath = getRouteForLanguage(location.pathname, lang, { stayOnPage: true });
+    const { languageSwitchPath } = await import("@/lib/languageSwitch");
+    const newPath = languageSwitchPath(location.pathname, lang);
     if (newPath === location.pathname) return;
     navigate(newPath);
   };

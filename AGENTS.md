@@ -31,3 +31,5 @@
 - The header's current temperature comes from the outdoor-temperature function (Shelly cloud, key server-side only, shared cached read); freshness and plausibility rules live in `_shared/shellyTemp.ts`, and the widget falls back to the forecast value so a stale sensor reading is never shown as current.
 - Heat-pump chart history stores Shelly readings separately and prefers them over labeled Open-Meteo estimates; the cached sensor is read once per existing cron run, while control/baseline temperature inputs stay unchanged to avoid altering pump automation.
 - Heat-pump history uses the service-role-only security-invoker heat_pump_chart_history RPC for raw/hourly data, so longer charts aggregate the full interval rather than a capped API page.
+
+- LanguageSelector lazily loads languageSwitch: use sitemap altGroup pairs and verified App.tsx routes (regenerate with scripts/generate-language-routes.mjs after route edits); UI fallbacks never feed SEO discovery, to avoid ghost translations and startup weight.

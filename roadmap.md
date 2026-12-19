@@ -1,4 +1,5 @@
 # Tehtävät
+- [x] Korjaa kielenvaihto kaikille sivutyypeille; 618 osoitetta / 4 326 kielivalintaa ja 1 370 olemassa olevaa käännösparia testattu. FI/EN-vaihdot seitsemällä sivutyypillä ja SV/EN-oppaan vaihto tarkistettu 390/1280/1600 px.
 - [x] Käytä lämpöpumppujen graafissa omaa Shelly-ulkolämpötilaa; mittausaika tallentui normaalissa tarkistuksessa kaikille 13 pumpulle. 33 testiä läpi; oikea historia ja tuntikoosteet tarkistettu kaikilla aikaväleillä puhelimella ja tietokoneella, pumpun ohjaus ennallaan.
 - [x] Yläpalkin nykyinen lämpötila tulee Levin keskustan Shelly-ulkoanturilta (anturi 101, nimellä ”Paluuvesi”); ennuste ja lumimäärä ennallaan. Yli 30 min vanha tai puuttuva mittaus → näytetään ennustearvio. 5 testiä läpi, FI/EN tarkistettu puhelimella ja tietokoneella.
 - [x] Korosta lumiraportin graafissa kuluvaa vuotta muuttamatta mittausdataa; 3 testiä läpi, FI/EN tarkistettu puhelimella ja tietokoneella sekä oikealla FMI-datalla.
