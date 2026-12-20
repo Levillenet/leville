@@ -3,6 +3,8 @@ import { Helmet } from "react-helmet-async";
 import { Link, useLocation } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import PropertyCard from "@/components/PropertyCard";
+import { Button } from "@/components/ui/button";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import SubpageBackground from "@/components/SubpageBackground";
 import HreflangTags from "@/components/HreflangTags";
@@ -33,14 +35,14 @@ interface MokitLevillaProps {
 const ui = {
   fi: {
     canonical: CANONICAL_FI,
-    title: `Mökit Leviltä ${YEAR} — vuokramökit ja loma-asunnot keskustassa`,
+    title: "Mökit Levillä: vuokramökit ja huoneistot omistajalta",
     description:
-      "Vuokraa mökki Leviltä suoraan omistajalta. Hirsimökkejä ja tilavia loma-asuntoja Levin keskustassa, omat saunat ja kävelymatka rinteille.",
+      "Vuokramökit Levillä suoraan omistajalta: 27 saunallista mökkiä ja huoneistoa keskustassa, studiosta 14 hengen hirsihuvilaan. Katso vapaat päivät ja varaa.",
     keywords:
       "mökki Levi, mökit Leviltä, vuokramökki Levi, hirsimökki Levi, loma-asunto Levi, mökki Levillä, mökkivuokraus Levi",
-    h1: `Mökit Leviltä ${YEAR} — vuokramökit ja loma-asunnot keskustassa`,
+    h1: "Mökit Levillä: vuokramökit ja huoneistot keskustassa",
     intro:
-      "Suomalaiselle mökki tarkoittaa usein mitä tahansa loma-asuntoa, jossa on saunan tuoksua, takan rätinää ja oma rauha. Leville.net tarjoaa Levin keskustasta sekä perinteisiä hirsimökkejä että tilavia, mökkimäisiä loma-asuntoja — kaikissa omat saunat, useimmissa takat ja kävelymatka rinteille.",
+      "Etsitkö mökkiä Leviltä? Meiltä löydät Karhupirtin, 14 hengen hirsihuvilan, ja 26 huoneistoa Levin keskustasta ja eturinteen tuntumasta. Moni mökkiä etsivä valitsee lopulta huoneiston: lähes kaikissa on oma sauna, ja rinteet ja palvelut ovat kävelymatkan päässä. Varaat suoraan omistajalta ilman välittäjää.",
     cabins: "Perinteiset hirsimökit",
     cabinsDesc:
       "Aitoa hirsirakenteista mökkitunnelmaa Levin keskustassa. Omat pihat, takat ja saunat — kuten suomalainen mökki kuuluu olla.",
@@ -53,10 +55,10 @@ const ui = {
     whatIsCabin: "Mikä lasketaan mökiksi Levillä?",
     faqTitle: "Usein kysyttyä mökeistä Levillä",
     readNext: "Lue myös",
-    bookCta: "Varaa mökki suoraan meiltä",
+    bookCta: "Varaa suoraan omistajalta",
     bookCtaDesc:
-      "Tarkista saatavuus ja varaa Levin keskustan mökit ja loma-asunnot suoraan omistajalta. Samat kohteet kuin Booking.comissa.",
-    bookCtaBtn: "Katso vapaat mökit",
+      "Tarkista vapaat päivät ja varaa hirsihuvila tai huoneisto suoraan meiltä.",
+    bookCtaBtn: "Katso vapaat kohteet",
     guests: "hlöä",
     availability: "Saatavuus",
     categoriesAria: "Mökkikategoriat",
@@ -70,7 +72,7 @@ const ui = {
       "levi cabins, levi log cabins, levi log cabins finland, levi finland log cabins, levi cottages, log cabin lapland, cabin rental levi",
     h1: `Levi log cabins and cottages ${YEAR} — cabins in Levi centre, Finland`,
     intro:
-      "In Finland, 'mökki' (cabin) can mean any holiday home with sauna steam, a crackling fireplace and your own peace. Leville.net offers both traditional log cabins and spacious cabin-like apartments in Levi Center — all with private saunas, most with fireplaces, and walking distance to the slopes.",
+      "In Finland, 'mökki' (cabin) can mean any holiday home with sauna steam, a crackling fireplace and your own peace. Leville.net offers both traditional log cabins and spacious cabin-like apartments in Levi Center — nearly all with a private sauna, some with a fireplace, and walking distance to the slopes.",
     cabins: "Traditional log cabins",
     cabinsDesc:
       "Authentic log-built cabin atmosphere in Levi Center. Private yards, fireplaces and saunas — just as a Finnish cabin should be.",
@@ -128,12 +130,19 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
     []
   );
 
+  const finnishSections = [
+    { id: "huoneistot-2-4", title: "Mökkilomalle kaksin tai pienellä porukalla: huoneistot 2–4 hengelle", properties: properties.filter((p) => p.maxGuests <= 4) },
+    { id: "huoneistot-5-6", title: "Perheen mökkilomalle: huoneistot 5–6 hengelle", properties: properties.filter((p) => p.maxGuests >= 5 && p.maxGuests <= 6) },
+    { id: "huoneistot-8-10", title: "Isolle porukalle: huoneistot 8–10 hengelle", properties: properties.filter((p) => p.maxGuests >= 8 && !p.tags.includes("cabin")) },
+    { id: "karhupirtti", title: "Hirsimökki 14 hengelle: Karhupirtti", properties: hirsimokit },
+  ];
+
   const faqs = isEn
     ? [
         {
           question: "Are there cabins for rent in Levi?",
           answer:
-            "Yes. Leville.net has both traditional log cabins and spacious cabin-like holiday homes in Levi Center, all with private saunas and most with fireplaces. Most are within walking distance of the slopes and services.",
+            "Yes. Leville.net has both traditional log cabins and spacious cabin-like holiday homes in Levi Center, nearly all with a private sauna and some with a fireplace. Most are within walking distance of the slopes and services.",
         },
         {
           question: "What is the difference between a cabin and an apartment in Levi?",
@@ -158,29 +167,28 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
       ]
     : [
         {
-          question: "Onko Levillä vuokramökkejä?",
-          answer:
-            "Kyllä. Leville.netillä on Levin keskustassa sekä perinteisiä hirsimökkejä että tilavia mökkimäisiä loma-asuntoja, joissa on omat saunat ja takat. Useimmissa kohteissa on kävelymatka rinteille ja palveluille.",
+          question: "Onko Levillä vuokramökkejä keskustassa?",
+          answer: "Kyllä. Karhupirtti on hirsihuvila Levin keskustassa. Muut 26 kohdettamme ovat huoneistoja keskustassa tai eturinteen tuntumassa, kävelymatkan päässä rinteistä ja palveluista.",
         },
         {
-          question: "Mikä on mökin ja huoneiston ero Levillä?",
-          answer:
-            "Mökki tarkoittaa Suomessa puhekielessä mitä tahansa loma-asuntoa. Levillä 'oikeat' mökit ovat hirsirakenteisia ja usein omalla pihalla, kun taas mökkimäiset huoneistot ovat osa kerros- tai rivitalokokonaisuutta. Molemmissa on tyypillisesti oma sauna, takka ja täysi keittiö — mökkifiilis säilyy.",
+          question: "Onko kohteissa oma sauna?",
+          answer: "Kyllä, yhtä studiota (102) lukuun ottamatta kaikissa kohteissamme on oma sauna.",
         },
         {
-          question: "Onko mökeissä oma sauna?",
-          answer:
-            "Kaikissa hirsimökeissämme ja lähes kaikissa mökkimäisissä huoneistoissamme on oma sähkösauna. Tämä on Suomessa standardi mutta usein iloinen yllätys ulkomaalaisille vieraille.",
+          question: "Missä kohteissa on takka?",
+          answer: "Takka on Karhupirtissä, Karhunvartija 3:ssa ja Hiihtäjänkujan huoneistoissa 5A2, 5B2 ja 5B5.",
         },
         {
-          question: "Mistä saa edullisen mökin Leviltä?",
-          answer:
-            "Edullisimmat mökkivaraukset löytyvät yleensä sesonkien ulkopuolelta — alkutalvesta marras-joulukuussa, hiihtolomien välissä helmikuun lopussa, sekä kesällä. Varaa suoraan Leville.netin kautta välttääksesi varauspalveluiden välityskulut.",
+          question: "Onko teillä mökkiä porealtaalla?",
+          answer: "Kyllä. Karhupirtissä on ulkoporeallas.",
         },
         {
-          question: "Voiko Levin mökit varata isolle porukalle?",
-          answer:
-            "Kyllä. Meillä on useita 8–14 hengen kohteita, mukaan lukien 220 m² Karhupirtti -hirsimökki Levin keskustassa sekä isoja loma-asuntoja Glacier-alueella. Sopivat firmoille, perheille ja ystäväporukoille.",
+          question: "Saako lemmikin tuoda mukaan?",
+          answer: "Osaan kohteista saa. Tarkista tieto kohteen omalta sivulta.",
+        },
+        {
+          question: "Mikä kohde sopii isolle porukalle?",
+          answer: "Karhupirttiin mahtuu 14 henkeä. Glacierin isoimpiin huoneistoihin mahtuu 10 henkeä.",
         },
       ];
 
@@ -238,7 +246,7 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
             <Breadcrumbs lang={lang} items={breadcrumbs} />
 
             {/* Hero */}
-            <ScrollReveal>
+            {isEn ? <ScrollReveal>
               <header className="text-center mb-12 mt-6">
                 <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">
                   {t.h1}
@@ -247,8 +255,54 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
                   {t.intro}
                 </p>
               </header>
-            </ScrollReveal>
+            </ScrollReveal> : (
+              <header className="text-center mb-6 mt-6">
+                <h1 className="text-4xl md:text-5xl font-bold mb-4 text-foreground">{t.h1}</h1>
+                <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">{t.intro}</p>
+                <Button asChild className="mt-6">
+                  <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Katso vapaat kohteet</a>
+                </Button>
+              </header>
+            )}
 
+            {!isEn ? (
+              <>
+                <nav aria-label={t.categoriesAria} className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-12">
+                  {finnishSections.map((section) => (
+                    <a key={section.id} href={`#${section.id}`} className="p-4 rounded border bg-card hover:border-primary transition-colors font-medium">
+                      {section.title}
+                    </a>
+                  ))}
+                </nav>
+                {finnishSections.map((section) => (
+                  <section key={section.id} id={section.id} className="mb-16 scroll-mt-24">
+                    <h2 className="text-3xl font-bold mb-6">{section.title}</h2>
+                    {section.id === "karhupirtti" && (
+                      <p className="text-muted-foreground mb-6 max-w-3xl">Karhupirtti on ainoa varsinainen hirsihuvilamme: 220 m², seitsemän makuuhuonetta, oma sauna, takka ja ulkoporeallas omalla pihalla.</p>
+                    )}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {section.properties.map((p) => (
+                        <PropertyCard key={p.id} property={p} lang="fi" detailHref={`/majoitukset/${p.slug}`} detailLabel="Lue lisää" />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+                <section className="mb-16">
+                  <h2 className="text-3xl font-bold mb-6">Mökkivuokraus Levillä suoraan omistajalta</h2>
+                  <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
+                    <li>Varaat suoraan meiltä, joten välittäjää ei ole.</li>
+                    <li>Kysymyksiin vastaa omistaja.</li>
+                    <li>Maksu hoituu suomalaisen Paytrailin kautta.</li>
+                    <li>Tarkista <Link to="/varausehdot" className="text-primary hover:underline">peruutusehdot</Link> ennen varausta.</li>
+                  </ul>
+                </section>
+                <section className="mb-16">
+                  <h2 className="text-3xl font-bold mb-6">Mitä mökki tai huoneisto Levillä maksaa?</h2>
+                  <p className="text-muted-foreground">Hinta riippuu ajankohdasta ja kohteen koosta. Joulu, hiihtolomaviikot ja pääsiäinen ovat kysytyimmät. Ajantasaisen hinnan näet, kun valitset päivät <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">varauskalenterista</a>.</p>
+                </section>
+              </>
+            ) : (
+              <>
             {/* Quick categories nav */}
             <ScrollReveal>
               <nav
@@ -338,7 +392,6 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
             <ScrollReveal>
               <aside className="mb-16 p-6 md:p-8 rounded-xl bg-muted/40 border border-border">
                 <h2 className="text-2xl font-bold mb-3">{t.whatIsCabin}</h2>
-                {isEn ? (
                   <>
                     <p className="text-muted-foreground mb-3">
                       In Finnish, <em>mökki</em> is a broad term. In Levi Center,
@@ -363,31 +416,7 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
                       <ArrowRight className="w-4 h-4" />
                     </Link>
                   </>
-                ) : (
-                  <>
-                    <p className="text-muted-foreground mb-3">
-                      Suomen kielessä <em>mökki</em> on laaja käsite. Levin
-                      keskustassa "mökki" voi tarkoittaa hirsirakennusta omalla
-                      pihalla, mutta myös tilavaa loma-asuntoa, jossa on oma sauna,
-                      takka ja oma rauha. Useimmat mökkiä etsivät vieraat löytävät
-                      täydellisen lomakohteen myös huoneistovalikoimastamme — sama
-                      saunafiilis, sama mukavuus, vain ilman erillistä pihaa.
-                    </p>
-                    <p className="text-muted-foreground">
-                      Jos kaipaat puhdasta hirsimökkiä, suosittelemme{" "}
-                      <strong>Karhupirttiä</strong>. Jos taas riittää
-                      mökkitunnelma keskustan kävelyetäisyydellä, valitse jokin
-                      saunan ja takan sisältävistä huoneistoistamme.
-                    </p>
-                    <Link
-                      to="/opas/mokki-vai-huoneisto-levi"
-                      className="inline-flex items-center gap-1 mt-4 text-primary font-medium hover:underline"
-                    >
-                      Lue: Mökki vai huoneisto? Näin valitset oikean
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </>
-                )}
+
               </aside>
             </ScrollReveal>
 
@@ -472,6 +501,9 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
               </div>
             </section>
 
+              </>
+            )}
+
             {/* FAQ */}
             <section className="mb-16">
               <ScrollReveal>
@@ -518,7 +550,7 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
                   </div>
                 </Link>
                 <Link
-                  to={isEn ? "/en/sauna" : "/sauna"}
+                  to={isEn ? "/en/sauna" : "/opas/sauna-levilla"}
                   className="p-4 rounded-lg border bg-card hover:border-primary transition-colors"
                 >
                   <div className="font-medium mb-1">
@@ -528,6 +560,11 @@ const MokitLevilla = ({ lang = "fi" }: MokitLevillaProps) => {
                     {isEn ? "Sauna types and tradition in Levi" : "Saunatyypit ja saunaperinne Levillä"}
                   </div>
                 </Link>
+                {!isEn && (
+                  <Link to="/opas/ulkoporeallas-levilla" className="p-4 rounded-lg border bg-card hover:border-primary transition-colors">
+                    <div className="font-medium">Ulkoporeallas Levillä</div>
+                  </Link>
+                )}
               </div>
             </section>
 
