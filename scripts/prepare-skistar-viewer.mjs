@@ -1,20 +1,58 @@
-/** Only adapt the supplied viewer's wall controls; keep model data untouched. */
-export function prepareSkistarViewer(source) {
-  const replace = (from, to, count = 1) => {
-    if (source.split(from).length - 1 !== count) throw new Error(`Unexpected viewer source: ${from}`);
-    source = source.replaceAll(from, to);
-  };
-  // Lowering options live behind a collapsed advanced setting.
-  replace('<div id="wallControl" role="group" aria-label="Seinien korkeus">', '<details id="wallSettings"><summary>Lisäasetukset</summary><div id="wallControl" role="group" aria-label="Seinien korkeus">');
-  replace('<button data-wall="full">Täyskorkeat</button></div>', '<button data-wall="full">Täyskorkeat</button></div></details>');
-  replace('</style>', '#wallSettings{position:fixed;right:18px;top:76px;z-index:2}#wallSettings summary{cursor:pointer;min-height:40px;display:flex;align-items:center;justify-content:flex-end;padding:0 13px;border-radius:15px;background:#fffefaf5;font:600 14px Arial,sans-serif;width:max-content;margin-left:auto}#wallSettings summary:focus-visible{outline:2px solid #244c43}#wallSettings #wallControl{position:absolute;right:0;top:calc(100% + 4px)}@media(max-width:700px){#wallSettings{top:100px;right:9px}#wallSettings summary{min-height:36px;font-size:13px;padding:0 9px}}@media(max-height:500px){#wallSettings{top:61px;right:9px}#wallSettings summary{min-height:32px}}\n</style>');
-  // Full-height walls unless the visitor saved another choice.
-  replace('rn="auto";try{', 'rn="full";try{');
-  // The floor plan keeps its low walls even when the overview is full height.
-  for (const [view, caps, update] of [['g', 'y', 'w'], ['A', 'O', 'dt']]) {
-    replace(`${view}<2&&rn!=="full"&&${update}()`, `${view}<2&&(rn!=="full"||${view}===1)&&${update}()`);
-    replace(`${caps}.visible=${view}<2&&rn!=="full",${view}>1||rn==="full")`, `${caps}.visible=${view}<2&&(rn!=="full"||${view}===1),${view}>1||rn==="full"&&${view}!==1)`);
-    replace(`Sl.hidden=${view}>1`, `Sl.parentElement.hidden=${view}>1`);
-  }
-  return source;
+/** Adapt UI only: never translate three.js object names or embedded model data. */
+export const viewerTranslations = {
+ 'Karhupirtti':'Bearlodge', 'Alakerta':'Ground floor', 'Yläkerta':'Upper floor', 'Molemmat':'Both floors',
+ 'Pohja':'Floor plan', 'Portaat':'Stairs', 'Olohuone':'Living room', 'Näkymät':'Views',
+ 'Seinien korkeus':'Wall height', 'Seinät':'Walls', 'Matalat':'Low', 'Täyskorkeat':'Full height',
+ 'Säädä korkeutta katselusuunnan mukaan':'Adjust height to the viewing direction',
+ 'Lähennä':'Zoom in', 'Loitonna':'Zoom out', 'Palauta näkymä':'Reset view',
+ 'Pyöriteltävä Karhupirtin malli':'Interactive Bearlodge model', 'Pyöriteltävä huoneisto':'Interactive apartment',
+ 'Pyöritä vetämällä':'Drag to rotate', 'Zoomaa nipistämällä tai rullalla':'Pinch or scroll to zoom',
+ 'Zoomaa rullalla tai nipistämällä':'Scroll or pinch to zoom', 'Katsele ympärillesi vetämällä':'Drag to look around',
+ 'Kerrokset erillään':'Floors separated', 'Varastot eivät ole asiakaskäytössä':'Storage rooms are not for guest use',
+ 'Avataan Karhupirttiä…':'Opening Bearlodge…', 'Avataan huoneistoa…':'Opening apartment…',
+ 'Sisäänkäynnit':'Entrances', 'Suksihuolto':'Ski maintenance', 'Avaa suksihuoltohuone':'Open ski maintenance room',
+ 'Portaiden alla':'Under the stairs', 'Ruokailu':'Dining area', 'Keittiö':'Kitchen', 'TV-huone':'TV room',
+ 'Pesuhuone':'Washroom', 'Yläaula':'Upper hall', 'Yläkerran WC':'Upstairs WC', 'Varasto':'Storage',
+ 'Koko asunto':'Whole apartment', 'Yleiskuva':'Overview', 'Vaihda huoneistoa':'Change apartment',
+ 'Valitse näkymä':'Choose view', 'Edellinen tila':'Previous room', 'Seuraava tila':'Next room',
+ 'Avaa vuodesohva':'Open sofa bed', 'Sulje vuodesohva':'Close sofa bed',
+ 'Valitse huone pohjasta':'Select a room on the floor plan', 'Mallin avaaminen epäonnistui.':'Failed to open the model.',
+ 'Eteinen':'Entrance hall', 'Suihku':'Shower', 'Parveke':'Balcony', 'Kolmio 53 m²':'Two-bedroom apartment 53 m²',
+ 'Oleskelu':'Living area', 'Vuoteet':'Beds', 'Varastot':'Storage rooms',
+ 'Tekninen tila':'Utility room', 'Ei asiakaskäytössä':'Not for guest use',
+ 'Vuode noin 140 × 200 cm':'Bed approximately 140 × 200 cm', 'Lisäsänky noin 80 × 200 cm':'Extra bed approximately 80 × 200 cm',
+};
+
+export function prepareSkistarViewer(source, language = 'fi') {
+ // Auto is always the initial mode, independent of an older saved full/low choice.
+ const savedMode = /;try\{let i=localStorage\.getItem\("levi-wall-height"\);[^}]+\}catch\{\}/g;
+ if (!source.match(savedMode)) throw new Error('Missing wall default marker');
+ source = source.replace(savedMode, ';');
+ if (language !== 'en') return source;
+ const translator = `<script>(()=>{const dictionary=${JSON.stringify(viewerTranslations)};
+ function translate(value){return value.split(' · ').map(part=>dictionary[part]||part.replace(/^Makuuhuone( ?\\d*)$/, 'Bedroom$1')).join(' · ')}
+ function update(){observer.disconnect();const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){if(node.parentElement.closest('script,style'))continue;const next=translate(node.data.trim());if(next!==node.data.trim())node.data=node.data.replace(node.data.trim(),next)}for(const el of document.querySelectorAll('[aria-label],[title]'))for(const attr of ['aria-label','title']){const value=el.getAttribute(attr);if(value&&translate(value)!==value)el.setAttribute(attr,translate(value))}observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label']})}
+ const observer=new MutationObserver(update);update();})();</script>`;
+ const endTag = source.includes('</body>') ? '</body>' : '</html>';
+ return source.replace('<html lang="fi">','<html lang="en">').replace(endTag, translator+endTag);
+}
+
+export function prepareCombinedViewer(source, karhupirtti) {
+ const start = source.indexOf('const homes=') + 'const homes='.length;
+ const end = source.indexOf(';\nfunction display', start);
+ if (start < 12 || end < 0) throw new Error('Missing combined viewer markers');
+ const homes = JSON.parse(source.slice(start, end));
+ homes.karhupirtti = karhupirtti;
+ const versions = Object.fromEntries(['fi','en'].map(lang=>[lang,Object.fromEntries(Object.entries(homes).map(([key,html])=>[key,prepareSkistarViewer(html,lang)]))]));
+ source = source.slice(0,start)+JSON.stringify(versions).replaceAll('<','\\u003c')+source.slice(end);
+ source = source.replace('<iframe id="model"', '<iframe sandbox="allow-scripts" id="model"');
+ source = source.replace('</nav>', '<button id="fi" data-language="fi" aria-label="Suomi" aria-pressed="true">FI</button><button id="en" data-language="en" aria-label="English" aria-pressed="false">EN</button></nav>');
+ source = source.replace("document.querySelectorAll('button')", "document.querySelectorAll('button[aria-controls]')");
+ source = source.replace('function display(key){', 'let language="fi";\nfunction display(key){');
+ source = source.replace('if(frame.dataset.home===key)return;', 'if(frame.dataset.home===key&&frame.dataset.language===language)return;');
+ source = source.replace('frame.srcdoc=homes[key];', 'frame.dataset.language=language;\n frame.srcdoc=homes[language][key];');
+ source = source.replace('fromHash();\n</script>', `document.querySelectorAll('[data-language]').forEach(button=>button.onclick=()=>{language=button.dataset.language;document.documentElement.lang=language;document.querySelector('nav').setAttribute('aria-label',language==='en'?'Choose accommodation':'Valitse majoituskohde');document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));document.getElementById('karhupirtti').lastChild.textContent=language==='en'?'Bearlodge':'Karhupirtti';display(frame.dataset.home||'karhupirtti')});
+ fromHash();\n</script>`);
+ source = source.replace('</style>', '@media(max-width:480px){button[data-language]{flex:0;padding:0 8px}button[aria-controls]{gap:4px}}\n</style>');
+ return source;
 }

@@ -1,4 +1,5 @@
 # Tehtävät
+- [x] Päivitä Karhupirtin ja Skistarin yhteinen /3d-katselu; FI/EN ja Auto-oletus tarkistettu 390/1280 px, kaikki kuusi Skistar-valintaa ja Karhupirtin huonenäkymä, 3 testiä läpi.
 - [x] Vie toimitettu Skistar 53 m² -katselu /3d-testisivulle; malli, pohja, huonevalinta, zoomaus, palautus, seinät ja kierto tarkistettu 390/1280 px ilman konsolivirheitä. Latausvirhe ja uudelleenyritys sekä nykyinen Levin karttasivu tarkistettu.
 - [x] Korjaa kielenvaihto kaikille sivutyypeille; 618 osoitetta / 4 326 kielivalintaa ja 1 370 olemassa olevaa käännösparia testattu. FI/EN-vaihdot seitsemällä sivutyypillä ja SV/EN-oppaan vaihto tarkistettu 390/1280/1600 px.
 - [x] Käytä lämpöpumppujen graafissa omaa Shelly-ulkolämpötilaa; mittausaika tallentui normaalissa tarkistuksessa kaikille 13 pumpulle. 33 testiä läpi; oikea historia ja tuntikoosteet tarkistettu kaikilla aikaväleillä puhelimella ja tietokoneella, pumpun ohjaus ennallaan.
