@@ -26,6 +26,7 @@ import { propertyFi, locationFi, locationFiBySlug, translateYearFi } from "@/dat
 import { propertyEn, locationEn, locationEnBySlug, translateYearEn } from "@/data/propertyTranslationsEn";
 import { propertyPathByLanguage, buildPropertyHreflangUrls } from "@/data/propertyTranslationStatus";
 import type { Language } from "@/translations";
+import { apartment3dHref, apartment3dLabels } from "@/lib/apartment3d";
 
 const PHONE = "+35844131313";
 const PHONE_DISPLAY = "+358 44 13 13 13";
@@ -676,6 +677,18 @@ const PropertyDetail = ({ lang = "fi" }: PropertyDetailProps) => {
                 {displayYear && <SpecBox icon={Calendar} label={t.yearBuiltOrRenovated} value={displayYear} />}
                 <SpecBox icon={MapPin} label={t.location} value={displayLocation} />
               </div>
+              {apartment3dHref(property.slug, lang) && (
+                <div className="mt-4">
+                  <Link
+                    to={apartment3dHref(property.slug, lang)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center text-sm font-medium text-primary hover:underline underline-offset-4"
+                  >
+                    {apartment3dLabels[lang] ?? apartment3dLabels.en}
+                  </Link>
+                </div>
+              )}
             </section>
 
             {/* Amenities */}

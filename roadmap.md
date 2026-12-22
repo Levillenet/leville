@@ -1,4 +1,6 @@
 # Tehtävät
+- [x] Lisää tilatietojen yhteyteen suorat FI/EN-3D-linkit; Karhupirtti ja numerokohtaiset Skistar-mallit tarkistettu 390/1280 px, Auto ja kielet sekä varauslinkit ennallaan.
+- [x] Lisää omistajan vahvistamat Skistar 211/212 -linkit kolmion malliin; FI/EN ja oikea valinta tarkistettu 390/1280 px, 15 testiä läpi.
 - [x] Päivitä Karhupirtin ja Skistarin yhteinen /3d-katselu; FI/EN ja Auto-oletus tarkistettu 390/1280 px, kaikki kuusi Skistar-valintaa ja Karhupirtin huonenäkymä, 3 testiä läpi.
 - [x] Vie toimitettu Skistar 53 m² -katselu /3d-testisivulle; malli, pohja, huonevalinta, zoomaus, palautus, seinät ja kierto tarkistettu 390/1280 px ilman konsolivirheitä. Latausvirhe ja uudelleenyritys sekä nykyinen Levin karttasivu tarkistettu.
 - [x] Korjaa kielenvaihto kaikille sivutyypeille; 618 osoitetta / 4 326 kielivalintaa ja 1 370 olemassa olevaa käännösparia testattu. FI/EN-vaihdot seitsemällä sivutyypillä ja SV/EN-oppaan vaihto tarkistettu 390/1280/1600 px.

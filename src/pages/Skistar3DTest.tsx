@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { useSearchParams } from "react-router-dom";
 import viewerAsset from "@/assets/levi-apartments-3d.html.asset.json";
+import { apartment3dDocument } from "@/lib/apartment3d";
 
 /** Keep the supplied self-contained viewer isolated from the visitor app. */
 const Skistar3DTest = () => {
@@ -35,7 +36,7 @@ const Skistar3DTest = () => {
         {viewer.data ? (
           <iframe
             title="Levi 3D"
-            srcDoc={english ? viewer.data.replace('fromHash();\n</script>', 'fromHash();document.getElementById("en").click();\n</script>') : viewer.data}
+            srcDoc={apartment3dDocument(viewer.data, params)}
             sandbox="allow-scripts"
             allow="fullscreen"
             className="block h-full w-full border-0"
