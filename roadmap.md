@@ -1,4 +1,5 @@
 # Tehtävät
+- [x] Päivitä studioiden 104/319/320/321 ja 209/210:n yhteiset 3D-mallit; 310:n lisäsänky säilyy, 309 poistettu katselun nimistä. FI/EN tarkistettu 390/1280 px, 20 testiä läpi.
 - [x] Lisää tilatietojen yhteyteen suorat FI/EN-3D-linkit; Karhupirtti ja numerokohtaiset Skistar-mallit tarkistettu 390/1280 px, Auto ja kielet sekä varauslinkit ennallaan.
 - [x] Lisää omistajan vahvistamat Skistar 211/212 -linkit kolmion malliin; FI/EN ja oikea valinta tarkistettu 390/1280 px, 15 testiä läpi.
 - [x] Päivitä Karhupirtin ja Skistarin yhteinen /3d-katselu; FI/EN ja Auto-oletus tarkistettu 390/1280 px, kaikki kuusi Skistar-valintaa ja Karhupirtin huonenäkymä, 3 testiä läpi.
