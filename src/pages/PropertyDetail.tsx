@@ -26,7 +26,7 @@ import { propertyFi, locationFi, locationFiBySlug, translateYearFi } from "@/dat
 import { propertyEn, locationEn, locationEnBySlug, translateYearEn } from "@/data/propertyTranslationsEn";
 import { propertyPathByLanguage, buildPropertyHreflangUrls } from "@/data/propertyTranslationStatus";
 import type { Language } from "@/translations";
-import { apartment3dHref, apartment3dLabels } from "@/lib/apartment3d";
+import { apartment3dHref, apartment3dCard } from "@/lib/apartment3d";
 
 const PHONE = "+35844131313";
 const PHONE_DISPLAY = "+358 44 13 13 13";
@@ -658,6 +658,27 @@ const PropertyDetail = ({ lang = "fi" }: PropertyDetailProps) => {
               </div>
             </section>
 
+            {apartment3dHref(property.slug, lang) && (() => {
+              const c = apartment3dCard[lang] ?? apartment3dCard.en;
+              return (
+                <section className="mb-10" data-testid="apartment-3d-card">
+                  <Card className="border-primary/30 bg-primary/5">
+                    <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="flex-1">
+                        <h2 className="text-xl font-bold text-foreground mb-1">{c.title}</h2>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{c.text}</p>
+                      </div>
+                      <Button asChild size="lg" variant="outline" className="gap-2 shrink-0">
+                        <Link to={apartment3dHref(property.slug, lang)!} target="_blank" rel="noopener noreferrer">
+                          {c.action} <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </section>
+              );
+            })()}
+
             {/* Long description */}
             {longDescription && (
               <section className="mb-10 max-w-3xl">
@@ -677,18 +698,6 @@ const PropertyDetail = ({ lang = "fi" }: PropertyDetailProps) => {
                 {displayYear && <SpecBox icon={Calendar} label={t.yearBuiltOrRenovated} value={displayYear} />}
                 <SpecBox icon={MapPin} label={t.location} value={displayLocation} />
               </div>
-              {apartment3dHref(property.slug, lang) && (
-                <div className="mt-4">
-                  <Link
-                    to={apartment3dHref(property.slug, lang)!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center text-sm font-medium text-primary hover:underline underline-offset-4"
-                  >
-                    {apartment3dLabels[lang] ?? apartment3dLabels.en}
-                  </Link>
-                </div>
-              )}
             </section>
 
             {/* Amenities */}

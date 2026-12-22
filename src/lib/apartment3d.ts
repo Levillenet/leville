@@ -14,14 +14,14 @@ const models: Record<string, { home: "karhupirtti" | "skistar"; unit?: string }>
   "skistar-212": { home: "skistar", unit: "53" },
 };
 
-export const apartment3dLabels: Record<string, string> = {
-  fi: "Katso pohjaratkaisu 3D:nä",
-  en: "View the layout in 3D",
-  de: "Grundriss in 3D ansehen",
-  fr: "Voir le plan en 3D",
-  es: "Ver la distribución en 3D",
-  nl: "Bekijk de indeling in 3D",
-  sv: "Visa planlösningen i 3D",
+export const apartment3dCard: Record<string, { title: string; text: string; action: string }> = {
+  fi: { title: "3D-esittely pohjaratkaisusta", text: "Kierrä huoneistoa 3D-mallissa ja katso, miten huoneet ja vuoteet sijoittuvat. Malli on tarkoitettu vain pohjaratkaisun ymmärtämiseen.", action: "Avaa 3D-esittely" },
+  en: { title: "3D tour of the layout", text: "Explore the apartment in a 3D model and see how the rooms and beds are arranged. The model is intended only to help you understand the layout.", action: "Open the 3D tour" },
+  de: { title: "3D-Ansicht des Grundrisses", text: "Erkunden Sie die Wohnung im 3D-Modell und sehen Sie, wie Zimmer und Betten angeordnet sind. Das Modell dient nur zum Verständnis des Grundrisses.", action: "3D-Ansicht öffnen" },
+  fr: { title: "Visite 3D du plan", text: "Explorez l'appartement en 3D et voyez comment les pièces et les lits sont disposés. Le modèle sert uniquement à comprendre le plan.", action: "Ouvrir la visite 3D" },
+  es: { title: "Vista 3D de la distribución", text: "Explora el apartamento en un modelo 3D y mira cómo se distribuyen las habitaciones y las camas. El modelo solo sirve para entender la distribución.", action: "Abrir la vista 3D" },
+  nl: { title: "3D-weergave van de indeling", text: "Bekijk het appartement in een 3D-model en zie hoe de kamers en bedden zijn ingedeeld. Het model is alleen bedoeld om de indeling te begrijpen.", action: "3D-weergave openen" },
+  sv: { title: "3D-visning av planlösningen", text: "Utforska lägenheten i en 3D-modell och se hur rum och sängar är placerade. Modellen är endast avsedd för att förstå planlösningen.", action: "Öppna 3D-visningen" },
 };
 
 export function apartment3dHref(slug: string, language: string): string | null {
