@@ -46,6 +46,7 @@ export function prepareCombinedViewer(source, karhupirtti) {
  const versions = Object.fromEntries(['fi','en'].map(lang=>[lang,Object.fromEntries(Object.entries(homes).map(([key,html])=>[key,prepareSkistarViewer(html,lang)]))]));
  source = source.slice(0,start)+JSON.stringify(versions).replaceAll('<','\\u003c')+source.slice(end);
  source = source.replace('<iframe id="model"', '<iframe sandbox="allow-scripts" id="model"');
+ source = source.replace('<noscript>', '<p id="modelNotice">3D-mallit on tarkoitettu vain huoneistojen pohjaratkaisujen ymmärtämiseen.</p><noscript>');
  source = source.replace('</nav>', '<button id="fi" data-language="fi" aria-label="Suomi" aria-pressed="true">FI</button><button id="en" data-language="en" aria-label="English" aria-pressed="false">EN</button></nav>');
  source = source.replace("document.querySelectorAll('button')", "document.querySelectorAll('button[aria-controls]')");
  source = source.replace('function display(key){', 'let language="fi";\nfunction display(key){');
@@ -53,6 +54,7 @@ export function prepareCombinedViewer(source, karhupirtti) {
  source = source.replace('frame.srcdoc=homes[key];', 'frame.dataset.language=language;\n frame.srcdoc=homes[language][key];');
  source = source.replace('fromHash();\n</script>', `document.querySelectorAll('[data-language]').forEach(button=>button.onclick=()=>{language=button.dataset.language;document.documentElement.lang=language;document.querySelector('nav').setAttribute('aria-label',language==='en'?'Choose accommodation':'Valitse majoituskohde');document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));document.getElementById('karhupirtti').lastChild.textContent=language==='en'?'Bearlodge':'Karhupirtti';display(frame.dataset.home||'karhupirtti')});
  fromHash();\n</script>`);
- source = source.replace('</style>', '@media(max-width:480px){button[data-language]{flex:0;padding:0 8px}button[aria-controls]{gap:4px}}\n</style>');
+ source = source.replace("document.documentElement.lang=language;", "document.documentElement.lang=language;document.getElementById('modelNotice').textContent=language==='en'?'The 3D models are intended only to help you understand the apartment layouts.':'3D-mallit on tarkoitettu vain huoneistojen pohjaratkaisujen ymmärtämiseen.';");
+ source = source.replace('</style>', '#modelNotice{flex:none;margin:0;padding:7px 12px;text-align:center;font-size:12px;line-height:1.4;background:#fffcf6;border-top:1px solid #53432e21}@media(max-width:480px){button[data-language]{flex:0;padding:0 8px}button[aria-controls]{gap:4px}}\n</style>');
  return source;
 }
