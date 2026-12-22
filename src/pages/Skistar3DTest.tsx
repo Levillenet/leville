@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
-import viewerAsset from "@/assets/skistar-levi-53m2-viewer.html.asset.json";
+import viewerAsset from "@/assets/skistar-3d-viewer.html.asset.json";
 
 /** Keep the supplied self-contained viewer isolated from the visitor app. */
 const Skistar3DTest = () => {
@@ -11,7 +11,7 @@ const Skistar3DTest = () => {
       const response = await fetch(viewerAsset.url, { signal });
       if (!response.ok) throw new Error("Katselusivun lataaminen epäonnistui.");
       const html = await response.text();
-      if (!html.includes('<canvas id="view"') || !html.includes('<script id="data"')) {
+      if (!html.includes('<canvas id="view"') || !html.includes('<script id="data102"')) {
         throw new Error("Katselusivun tiedostoa ei voitu avata.");
       }
       return html;
@@ -25,13 +25,13 @@ const Skistar3DTest = () => {
     <>
       <Helmet>
         <html lang="fi" />
-        <title>Skistar Levi | 53 m² – 3D-testi</title>
+        <title>Skistar Levi | 3D-testi</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <main className="fixed inset-0 bg-background" aria-label="Skistar 3D-testi">
         {viewer.data ? (
           <iframe
-            title="Skistar Levi 53 m² – 3D-katselu"
+            title="Skistar Levi – 3D-katselu"
             srcDoc={viewer.data}
             sandbox="allow-scripts"
             allow="fullscreen"
