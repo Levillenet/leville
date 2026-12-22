@@ -1,5 +1,8 @@
 /** Adapt UI only: never translate three.js object names or embedded model data. */
 export const viewerTranslations = {
+ 'Sisänäkymät':'Interior views', 'Takka':'Fireplace', 'Pesuhuone ja WC':'Washroom and WC',
+ 'Avataan mallia…':'Opening model…', 'Pyöriteltävä Karhunvartija 3 malli':'Interactive Karhunvartija 3 model',
+ '4 HLÖ':'4 GUESTS',
  'Karhupirtti':'Bearlodge', 'Alakerta':'Ground floor', 'Yläkerta':'Upper floor', 'Molemmat':'Both floors',
  'Pohja':'Floor plan', 'Portaat':'Stairs', 'Olohuone':'Living room', 'Näkymät':'Views',
  'Seinien korkeus':'Wall height', 'Seinät':'Walls', 'Matalat':'Low', 'Täyskorkeat':'Full height',
@@ -56,5 +59,20 @@ export function prepareCombinedViewer(source, karhupirtti) {
  fromHash();\n</script>`);
  source = source.replace("document.documentElement.lang=language;", "document.documentElement.lang=language;document.getElementById('modelNotice').textContent=language==='en'?'The 3D models are intended only to help you understand the apartment layouts.':'3D-mallit on tarkoitettu vain huoneistojen pohjaratkaisujen ymmärtämiseen.';");
  source = source.replace('</style>', '#modelNotice{flex:none;margin:0;padding:7px 12px;text-align:center;font-size:12px;line-height:1.4;background:#fffcf6;border-top:1px solid #53432e21}@media(max-width:480px){button[data-language]{flex:0;padding:0 8px}button[aria-controls]{gap:4px}}\n</style>');
+ return source;
+}
+
+/** Extend the prepared isolated viewer without changing the existing embedded models. */
+export function addKarhunvartijaViewer(source, apartment) {
+ const start = source.indexOf('const homes=') + 'const homes='.length;
+ const end = source.indexOf(';\nlet language=', start);
+ if (start < 12 || end < 0) throw new Error('Missing prepared viewer markers');
+ const homes = JSON.parse(source.slice(start, end));
+ for (const lang of ['fi','en']) homes[lang].karhunvartija3 = prepareSkistarViewer(apartment, lang);
+ source = source.slice(0,start)+JSON.stringify(homes).replaceAll('<','\\u003c')+source.slice(end);
+ source = source.replace('<button id="fi"', '<button type="button" id="karhunvartija3" aria-controls="model" aria-pressed="false">Karhunvartija 3</button><button id="fi"');
+ // Keep all three property names and FI/EN controls readable on narrow screens.
+ source = source.replace('</style>', '@media(max-width:600px){nav{flex-wrap:wrap;gap:3px}button[aria-controls]{flex:1 1 auto;padding:0 8px;font-size:12px}button[data-language]{flex:0 0 auto;min-height:34px;padding:0 10px}}\n</style>');
+ source = source.replace("location.hash==='#skistar'?'skistar':'karhupirtti'", "location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti'");
  return source;
 }

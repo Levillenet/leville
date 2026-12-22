@@ -1,6 +1,7 @@
 /** Only confirmed apartment/model pairs belong here; never guess from floor area. */
-const models: Record<string, { home: "karhupirtti" | "skistar"; unit?: string }> = {
+const models: Record<string, { home: "karhupirtti" | "skistar" | "karhunvartija3"; unit?: string }> = {
   karhupirtti: { home: "karhupirtti" },
+  "karhunvartija-3": { home: "karhunvartija3" },
   "skistar-studio-102": { home: "skistar", unit: "102" },
   "skistar-studio-321": { home: "skistar", unit: "28" },
   "skistar-studio-104": { home: "skistar", unit: "28" },
@@ -34,7 +35,7 @@ export function apartment3dHref(slug: string, language: string): string | null {
 }
 
 export function apartment3dSelection(params: URLSearchParams) {
-  const home = params.get("home") === "skistar" ? "skistar" : "karhupirtti";
+  const home = params.get("home") === "skistar" ? "skistar" : params.get("home") === "karhunvartija3" ? "karhunvartija3" : "karhupirtti";
   const requested = params.get("unit") === "210" ? "43" : params.get("unit");
   const unit = home === "skistar" && ["102", "28", "210", "310", "43", "53"].includes(requested ?? "") ? requested : null;
   return { home, unit, language: params.get("lang") === "en" ? "en" : "fi" } as const;

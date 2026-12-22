@@ -3,6 +3,7 @@ import { apartment3dHref, apartment3dSelection, apartment3dDocument } from "../s
 
 for (const [slug, home, unit] of [
   ["karhupirtti", "karhupirtti", null],
+  ["karhunvartija-3", "karhunvartija3", null],
   ["skistar-studio-102", "skistar", "102"],
   ["skistar-studio-321", "skistar", "28"],
   ["skistar-studio-104", "skistar", "28"],
