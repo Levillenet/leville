@@ -276,6 +276,7 @@ export const languageRoutes = {
     "/activities/canoeing-and-sup-levi": "en",
     "/opas/paras-aika-vierailla-levilla": "fi",
     "/levi-map": "fi",
+    "/3d": "fi",
     "/levi/3d-kartta": "fi",
     "/en/levi-3d-map": "en",
     "/tunturit": "fi",
@@ -482,7 +483,6 @@ export const languageRoutes = {
     "/guide/apres-ski-nightlife-levi": "/guide/apres-ski-and-nightlife-in-levi",
     "/guide/santa-claus-levi": "/guide/santa-claus-in-levi",
     "/opas/hiihto-levi": "/opas/hiihtoladut-levi",
-    "/3d": "/levi/3d-kartta",
     "/de/ratgeber/levi-im-januar": "/guide/levi-in-january",
     "/sv/guide/levi-i-januari": "/guide/levi-in-january",
     "/es/guia/levi-en-enero": "/guide/levi-in-january",
@@ -1068,6 +1068,9 @@ export const languageRoutes = {
     },
     {
       "fi": "/levi-map"
+    },
+    {
+      "fi": "/3d"
     },
     {
       "fi": "/levi/3d-kartta",

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
 import DeferredToasters from "./components/DeferredToasters";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import ScrollToTop from "./components/ScrollToTop";
 import PathNormalizer from "./components/PathNormalizer";
@@ -15,6 +15,20 @@ const PageViewTracker = lazy(() => import("./components/PageViewTracker"));
 const CookieConsent = lazy(() => import("./components/CookieConsent"));
 const GoogleAnalyticsTracker = lazy(() => import("./components/GoogleAnalyticsTracker"));
 const StructuredData = lazy(() => import("./components/StructuredData"));
+
+// The full-screen test viewer must not be covered by visitor banners.
+const VisitorServices = () => {
+  const { pathname } = useLocation();
+  if (pathname.replace(/\/+$/, "") === "/3d") return null;
+  return (
+    <Suspense fallback={null}>
+      <PageViewTracker />
+      <CookieConsent />
+      <GoogleAnalyticsTracker />
+      <StructuredData />
+    </Suspense>
+  );
+};
 
 // Lazy-loaded page components
 const Index = lazy(() => import("./pages/Index"));
@@ -150,6 +164,7 @@ const NorthernLightsColorsExplained = lazy(() => import("./pages/guide/NorthernL
 const BestTimeToVisitLevi = lazy(() => import("./pages/guide/BestTimeToVisitLevi"));
 const LeviInteractiveMap = lazy(() => import("./pages/guide/LeviInteractiveMap"));
 const Levi3DMapPage = lazy(() => import("./pages/levi/Levi3DMap"));
+const Skistar3DTest = lazy(() => import("./pages/Skistar3DTest"));
 
 // Component map for dynamically registered SEO pages
 const seoComponentMap: Record<string, React.ComponentType<{ lang?: string }>> = {
@@ -251,7 +266,7 @@ const App = () => {
 
   useEffect(() => {
     mounted.current = true;
-    if (staffRedirect) return;
+    if (staffRedirect || window.location.pathname.replace(/\/+$/, "") === "/3d") return;
     // When the URL matched a static route the lookup is not urgent: run at idle.
     // Unmatched URLs start it immediately from SeoCatchAll (shares the same lookup).
     const w = window as Window & {
@@ -293,12 +308,7 @@ const App = () => {
           <ScrollToTop />
           <PathNormalizer />
 
-          <Suspense fallback={null}>
-            <PageViewTracker />
-            <CookieConsent />
-            <GoogleAnalyticsTracker />
-            <StructuredData />
-          </Suspense>
+          <VisitorServices />
           <Suspense fallback={<div className="min-h-screen" />}>
             <Routes>
               {/* Finnish routes (default) */}
@@ -740,7 +750,7 @@ const App = () => {
 
               {/* Interactive Map */}
               <Route path="/levi-map" element={<LeviInteractiveMap />} />
-              <Route path="/3d" element={<Navigate to="/levi/3d-kartta" replace />} />
+              <Route path="/3d" element={<Skistar3DTest />} />
               <Route path="/levi/3d-kartta" element={<Levi3DMapPage lang="fi" />} />
               <Route path="/en/levi-3d-map" element={<Levi3DMapPage lang="en" />} />
 

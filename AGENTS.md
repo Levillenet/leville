@@ -1,4 +1,5 @@
 # Project conventions
+- The supplied Skistar three.js viewer at /3d uses the `3d-game` skill; read it before rendering or performance changes, because subtle WebGL defects need its checks. Preserve the delivered HTML in an allow-scripts-only iframe and load it only on its lazy test route to isolate scripts and heavy assets.
 - Privileged browser-callable edge functions use the shared authGuard CORS and credential helpers so admin session headers stay consistent.
 - Restaurant guide additions belong in the existing bilingual restaurant-guide data and use optimized WebP CDN asset pointers, because both language pages share the same gallery and raw camera images should not be served.
 
