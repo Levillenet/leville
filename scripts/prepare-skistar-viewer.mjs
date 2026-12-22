@@ -4,15 +4,17 @@ export function prepareSkistarViewer(source) {
     if (source.split(from).length - 1 !== count) throw new Error(`Unexpected viewer source: ${from}`);
     source = source.replaceAll(from, to);
   };
-  replace('<button id="height">Seinät</button>', '<details id="wall-settings"><summary>Lisäasetukset</summary><button id="height" aria-pressed="false">Madalla seinät</button></details>');
-  replace('</style>', '#wall-settings{position:relative}#wall-settings summary{cursor:pointer;padding:10px;font-weight:600}#wall-settings[open] #height{position:absolute;right:0;top:100%;background:#fffef9;min-width:140px}\n</style>');
-  // High overview walls, low floor plan; original manual lowering remains available.
-  replace('H=ft?.96:1.13,ut=(xt,_t=!1)=>ft?.96:Rt?', 'H=ft?.96:p?3.2:1.13,ut=(xt,_t=!1)=>ft?.96:Rt?3.2:Rt?');
-  replace('_t=(R,Tt=!1)=>xt?.965:y?', '_t=(R,Tt=!1)=>xt?.965:y?3.2:y?');
-  replace('w.in.constant=xt?.965:1.142', 'w.in.constant=xt?.965:y?3.2:1.142');
-  for (const [state, view] of [['p', 'm'], ['y', 'E']]) {
-    replace(`i("#height").hidden=${view}!==0`, `i("#wall-settings").hidden=${view}!==0`);
-    replace(`i("#height").textContent=${state}?"Madalla ulkosein\\xE4t":"Automaattinen"`, `i("#height").setAttribute("aria-pressed",!${state}),i("#height").textContent=${state}?"Madalla seinät":"Korota seinät"`);
+  // Lowering options live behind a collapsed advanced setting.
+  replace('<div id="wallControl" role="group" aria-label="Seinien korkeus">', '<details id="wallSettings"><summary>Lisäasetukset</summary><div id="wallControl" role="group" aria-label="Seinien korkeus">');
+  replace('<button data-wall="full">Täyskorkeat</button></div>', '<button data-wall="full">Täyskorkeat</button></div></details>');
+  replace('</style>', '#wallSettings{position:fixed;right:18px;top:76px;z-index:2}#wallSettings summary{cursor:pointer;min-height:40px;display:flex;align-items:center;justify-content:flex-end;padding:0 13px;border-radius:15px;background:#fffefaf5;font:600 14px Arial,sans-serif;width:max-content;margin-left:auto}#wallSettings summary:focus-visible{outline:2px solid #244c43}#wallSettings #wallControl{position:absolute;right:0;top:calc(100% + 4px)}@media(max-width:700px){#wallSettings{top:100px;right:9px}#wallSettings summary{min-height:36px;font-size:13px;padding:0 9px}}@media(max-height:500px){#wallSettings{top:61px;right:9px}#wallSettings summary{min-height:32px}}\n</style>');
+  // Full-height walls unless the visitor saved another choice.
+  replace('rn="auto";try{', 'rn="full";try{');
+  // The floor plan keeps its low walls even when the overview is full height.
+  for (const [view, caps, update] of [['g', 'y', 'w'], ['A', 'O', 'dt']]) {
+    replace(`${view}<2&&rn!=="full"&&${update}()`, `${view}<2&&(rn!=="full"||${view}===1)&&${update}()`);
+    replace(`${caps}.visible=${view}<2&&rn!=="full",${view}>1||rn==="full")`, `${caps}.visible=${view}<2&&(rn!=="full"||${view}===1),${view}>1||rn==="full"&&${view}!==1)`);
+    replace(`Sl.hidden=${view}>1`, `Sl.parentElement.hidden=${view}>1`);
   }
   return source;
 }
