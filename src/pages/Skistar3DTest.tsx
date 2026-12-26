@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { useSearchParams } from "react-router-dom";
-import viewerAsset from "@/assets/levi-apartments-karhunvartija-3d.html.asset.json";
+import viewerAsset from "@/assets/levi-apartments-karhupirtti-updated.html.asset.json";
 import { apartment3dDocument } from "@/lib/apartment3d";
 
 /** Keep the supplied self-contained viewer isolated from the visitor app. */

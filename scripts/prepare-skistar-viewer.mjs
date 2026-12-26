@@ -62,6 +62,19 @@ export function prepareCombinedViewer(source, karhupirtti) {
  return source;
 }
 
+/** Replace one model in a prepared viewer, preserving all other models and controls. */
+export function replacePreparedViewer(source, home, apartment) {
+ const start = source.indexOf('const homes=') + 'const homes='.length;
+ const end = source.indexOf(';\nlet language=', start);
+ if (start < 12 || end < 0) throw new Error('Missing prepared viewer markers');
+ const homes = JSON.parse(source.slice(start, end));
+ for (const lang of ['fi','en']) {
+  if (!Object.prototype.hasOwnProperty.call(homes[lang], home)) throw new Error('Unknown apartment model');
+  homes[lang][home] = prepareSkistarViewer(apartment, lang);
+ }
+ return source.slice(0,start)+JSON.stringify(homes).replaceAll('<','\\u003c')+source.slice(end);
+}
+
 /** Extend the prepared isolated viewer without changing the existing embedded models. */
 export function addKarhunvartijaViewer(source, apartment) {
  const start = source.indexOf('const homes=') + 'const homes='.length;

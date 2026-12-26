@@ -1,4 +1,5 @@
 # Tehtävät
+- [x] Korvaa Karhupirtin 3D-malli uudella toimitetulla versiolla; FI/EN, Auto, huonemerkinnät ja muut kohdemallit tarkistettu 390/1280 px, 23 testiä läpi.
 - [x] Lisää Karhunvartija 3 yhteiseen 3D-katseluun ja kohdesivun korttiin; FI/EN, Auto, suora mallivalinta, pohjanäkymä ja kielenvaihto tarkistettu 390/1280 px, 22 testiä läpi. Kohdesivun vanha fetchPriority-kehitysvaroitus ennallaan; 3D-katselussa ei konsolivirheitä.
 - [x] Päivitä studioiden 104/319/320/321 ja 209/210:n yhteiset 3D-mallit; 310:n lisäsänky säilyy, 309 poistettu katselun nimistä. FI/EN tarkistettu 390/1280 px, 20 testiä läpi.
 - [x] Lisää tilatietojen yhteyteen suorat FI/EN-3D-linkit; Karhupirtti ja numerokohtaiset Skistar-mallit tarkistettu 390/1280 px, Auto ja kielet sekä varauslinkit ennallaan.
