@@ -1,6 +1,7 @@
 /** Adapt UI only: never translate three.js object names or embedded model data. */
 export const viewerTranslations = {
- 'Pyöriteltävä Glacier A5 malli':'Interactive Glacier A5 model',
+ 'Pyöriteltävä Glacier A5 malli':'Interactive Glacier A5 model', 'Pyöriteltävä Glacier A4 malli':'Interactive Glacier A4 model',
+ 'Makuuparvi':'Sleeping loft', 'Suksivarasto':'Ski storage',
  'Alaparveke':'Lower balcony', 'Yläparveke':'Upper balcony', 'Parvi':'Loft',
  'Sisänäkymät':'Interior views', 'Takka':'Fireplace', 'Pesuhuone ja WC':'Washroom and WC',
  'Avataan mallia…':'Opening model…', 'Pyöriteltävä Karhunvartija 3 malli':'Interactive Karhunvartija 3 model',
@@ -92,15 +93,52 @@ export function addKarhunvartijaViewer(source, apartment) {
  return source;
 }
 
-/** Add Glacier A5 without changing any existing apartment data. */
-export function addGlacierA5Viewer(source, apartment) {
+function addGlacierSelector(source, current) {
+ const options = '<option value="a4">A4 · 72 m²</option><option value="a5">A5 · 84 m²</option>';
+ if (!/<h1>[^<]+<\/h1>/.test(source)) throw new Error('Missing Glacier heading');
+ source = source.replace('var go=ci("select")', 'var go=ci("#rooms select")');
+ source = source.replace(/<h1>[^<]+<\/h1>/, `<select id="glacierUnit" aria-label="Vaihda huoneistoa">${options}</select>`);
+ source = source.replace('</style>', `#glacierUnit{pointer-events:auto;font:normal 21px Georgia,serif;letter-spacing:-.5px;max-width:230px;padding-right:30px}#glacierUnit:focus-visible{outline:2px solid currentColor;outline-offset:-3px}@media(max-width:780px){#glacierUnit{font-size:16px;max-width:190px;padding-right:22px}}\n</style>`);
+ const script = `<script>(()=>{const select=document.getElementById('glacierUnit');select.value=${JSON.stringify(current)};select.onchange=()=>window.parent.postMessage({type:'glacier-unit',unit:select.value},'*');})();</script>`;
+ return source.replace('</body>', script+'</body>');
+}
+
+/** Add Glacier A4/A5 under one Glacier menu, preserving all other models. */
+export function addGlacierViewer(source, a4, a5) {
  const start = source.indexOf('const homes=') + 'const homes='.length;
  const end = source.indexOf(';\nlet language=', start);
  if (start < 12 || end < 0) throw new Error('Missing prepared viewer markers');
  const homes = JSON.parse(source.slice(start, end));
- for (const lang of ['fi','en']) homes[lang].glaciera5 = prepareSkistarViewer(apartment, lang);
+ for (const lang of ['fi','en']) {
+  homes[lang].glaciera4 = prepareSkistarViewer(addGlacierSelector(a4, 'a4'), lang);
+  homes[lang].glaciera5 = prepareSkistarViewer(addGlacierSelector(a5, 'a5'), lang);
+ }
  source = source.slice(0,start)+JSON.stringify(homes).replaceAll('<','\\u003c')+source.slice(end);
- source = source.replace('<button id="fi"', '<button type="button" id="glaciera5" aria-controls="model" aria-pressed="false">Glacier A5</button><button id="fi"');
- source = source.replace("location.hash==='#karhunvartija3'", "location.hash==='#glaciera5'?'glaciera5':location.hash==='#karhunvartija3'");
+ source = source.replace('<button id="fi"', '<button type="button" id="glacier" aria-controls="model" aria-pressed="false">Glacier</button><button id="fi"');
+ const oldDisplay = `function display(key){
+ if(frame.dataset.home===key&&frame.dataset.language===language)return;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.id===key)));
+ frame.title=document.getElementById(key).textContent+' 3D';
+ frame.dataset.home=key;
+ frame.dataset.language=language;
+ frame.srcdoc=homes[language][key];
+}`;
+ const newDisplay = `function display(key){
+ const modelKey=key==='glacier'?(frame.dataset.unit==='a5'?'glaciera5':'glaciera4'):key;
+ if(frame.dataset.home===key&&frame.dataset.language===language&&frame.dataset.model===modelKey)return;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.id===key)));
+ frame.title=document.getElementById(key).textContent+' 3D';
+ frame.dataset.home=key;
+ frame.dataset.model=modelKey;
+ frame.dataset.language=language;
+ frame.srcdoc=homes[language][modelKey];
+}`;
+ if (!source.includes(oldDisplay)) throw new Error('Missing display function');
+ source = source.replace(oldDisplay, newDisplay);
+ source = source.replace("buttons.forEach(b=>b.onclick=()=>display(b.id));", "buttons.forEach(b=>b.onclick=()=>display(b.id));\nwindow.addEventListener('message',event=>{if(event.source!==frame.contentWindow||!event.data||event.data.type!=='glacier-unit'||!['a4','a5'].includes(event.data.unit))return;frame.dataset.unit=event.data.unit;display('glacier')});");
+ const oldHash = "function fromHash(){display(location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti')}";
+ const newHash = "function fromHash(){if(location.hash==='#glaciera5'||location.hash==='#glaciera4'){frame.dataset.unit=location.hash==='#glaciera5'?'a5':'a4';display('glacier');return}display(location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti')}";
+ if (!source.includes(oldHash)) throw new Error('Missing hash function');
+ source = source.replace(oldHash, newHash);
  return source;
 }

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { prepareSkistarViewer, addKarhunvartijaViewer, addGlacierA5Viewer, replacePreparedViewer } from './prepare-skistar-viewer.mjs';
+import { prepareSkistarViewer, addKarhunvartijaViewer, addGlacierViewer, replacePreparedViewer } from './prepare-skistar-viewer.mjs';
 for (const variable of ['Ui','rn']) {
  const fixture = `<html lang="fi"><body><canvas></canvas><script>let ${variable}="auto";try{let i=localStorage.getItem("levi-wall-height");buttons.some(t=>t.dataset.wall===i)&&(${variable}=i)}catch{}function click(){${variable}="low"}</script></body></html>`;
  test(`${variable}: Auto is the default in Finnish and English, older choices do not override it`,()=>{
@@ -54,19 +54,38 @@ test('Karhunvartija is selectable in both languages without altering earlier mod
  expect(updated.en.karhunvartija3).toContain('lang="en"');
  expect(result).toContain('id="karhunvartija3" aria-controls="model"');
 });
-test('Glacier A5 preserves existing models and defaults to Auto in both languages',()=>{
+test('Glacier A4 and A5 share one Glacier menu and preserve other models',()=>{
  const homes={fi:{karhupirtti:'BEAR_FI',skistar:'SKI_FI',karhunvartija3:'KV_FI'},en:{karhupirtti:'BEAR_EN',skistar:'SKI_EN',karhunvartija3:'KV_EN'}};
- const source=`<button id="fi"></button><script>const homes=${JSON.stringify(homes)};\nlet language="fi";function fromHash(){display(location.hash==='#karhunvartija3'?'karhunvartija3':'karhupirtti')}</script>`;
- const apartment='<html lang="fi"><body><script>let Ui="auto";try{let i=localStorage.getItem("levi-wall-height");buttons.some(t=>t.dataset.wall===i)&&(Ui=i)}catch{}</script></body></html>';
- const result=addGlacierA5Viewer(source,apartment);
+ const display=`function display(key){
+ if(frame.dataset.home===key&&frame.dataset.language===language)return;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.id===key)));
+ frame.title=document.getElementById(key).textContent+' 3D';
+ frame.dataset.home=key;
+ frame.dataset.language=language;
+ frame.srcdoc=homes[language][key];
+}`;
+ const hash="function fromHash(){display(location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti')}";
+ const source=`<style></style><button id="fi"></button><script>const homes=${JSON.stringify(homes)};\nlet language="fi";\n${display}\nbuttons.forEach(b=>b.onclick=()=>display(b.id));\n${hash}</script>`;
+ const apartment=(name)=>`<html lang="fi"><head><style></style></head><body><h1>${name}</h1><script>function ci(){return {}};let Ui="auto";var go=ci("select");try{let i=localStorage.getItem("levi-wall-height");buttons.some(t=>t.dataset.wall===i)&&(Ui=i)}catch{}</script></body></html>`;
+ const result=addGlacierViewer(source,apartment('Glacier A4'),apartment('Penthouse A5'));
  const updated=JSON.parse(result.split('const homes=')[1].split(';\nlet language=')[0]);
  for(const lang of ['fi','en']){
   for(const key of Object.keys(homes[lang])) expect(updated[lang][key]).toBe(homes[lang][key]);
-  expect(updated[lang].glaciera5).not.toContain('localStorage.getItem');
-  expect(new Function(updated[lang].glaciera5.match(/<script>(.*?)<\/script>/s)[1]+';return Ui')()).toBe('auto');
+  for(const [key,current] of [['glaciera4','a4'],['glaciera5','a5']]){
+   expect(updated[lang][key]).toContain('id="glacierUnit"');
+   expect(updated[lang][key]).toContain('var go=ci("#rooms select")');
+   expect(updated[lang][key]).toContain(`select.value=${JSON.stringify(current)}`);
+   expect(updated[lang][key]).not.toContain('localStorage.getItem');
+   expect(new Function(updated[lang][key].match(/<script>(.*?)<\/script>/s)[1]+';return Ui')()).toBe('auto');
+  }
+  expect(updated[lang].glaciera4).toContain('A4 · 72 m²');
+  expect(updated[lang].glaciera5).toContain('A5 · 84 m²');
  }
- expect(updated.en.glaciera5).toContain('lang="en"');
- expect(updated.en.glaciera5).toContain('"Parvi":"Loft"');
- expect(result).toContain('id="glaciera5" aria-controls="model"');
- expect(result).toContain("location.hash==='#glaciera5'?'glaciera5'");
+ expect(updated.en.glaciera4).toContain('lang="en"');
+ expect(updated.en.glaciera4).toContain('Interactive Glacier A4 model');
+ expect(updated.en.glaciera4).toContain('Change apartment');
+ expect(result).toContain('id="glacier" aria-controls="model"');
+ expect(result).toContain("modelKey=key==='glacier'");
+ expect(result).toContain("event.data.type!=='glacier-unit'");
+ expect(result).toContain("location.hash==='#glaciera5'");
 });

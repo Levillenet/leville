@@ -1,7 +1,8 @@
 /** Only confirmed apartment/model pairs belong here; never guess from floor area. */
-const models: Record<string, { home: "karhupirtti" | "skistar" | "karhunvartija3" | "glaciera5"; unit?: string }> = {
+const models: Record<string, { home: "karhupirtti" | "skistar" | "karhunvartija3" | "glacier"; unit?: string }> = {
   karhupirtti: { home: "karhupirtti" },
-  "glacier-a5-penthouse": { home: "glaciera5" },
+  "glacier-a4": { home: "glacier", unit: "a4" },
+  "glacier-a5-penthouse": { home: "glacier", unit: "a5" },
   "karhunvartija-3": { home: "karhunvartija3" },
   "skistar-studio-102": { home: "skistar", unit: "102" },
   "skistar-studio-321": { home: "skistar", unit: "28" },
@@ -36,9 +37,11 @@ export function apartment3dHref(slug: string, language: string): string | null {
 }
 
 export function apartment3dSelection(params: URLSearchParams) {
-  const home = params.get("home") === "glaciera5" ? "glaciera5" : params.get("home") === "skistar" ? "skistar" : params.get("home") === "karhunvartija3" ? "karhunvartija3" : "karhupirtti";
+  const requestedHome = params.get("home");
+  const home = requestedHome === "glacier" || requestedHome === "glaciera4" || requestedHome === "glaciera5" ? "glacier" : requestedHome === "skistar" ? "skistar" : requestedHome === "karhunvartija3" ? "karhunvartija3" : "karhupirtti";
   const requested = params.get("unit") === "210" ? "43" : params.get("unit");
-  const unit = home === "skistar" && ["102", "28", "210", "310", "43", "53"].includes(requested ?? "") ? requested : null;
+  const legacyGlacierUnit = requestedHome === "glaciera5" ? "a5" : requestedHome === "glaciera4" ? "a4" : null;
+  const unit = home === "skistar" && ["102", "28", "210", "310", "43", "53"].includes(requested ?? "") ? requested : home === "glacier" ? (["a4", "a5"].includes(requested ?? "") ? requested : legacyGlacierUnit) : null;
   return { home, unit, language: params.get("lang") === "en" ? "en" : "fi" } as const;
 }
 
@@ -47,14 +50,14 @@ export function apartment3dDocument(html: string, params: URLSearchParams): stri
   html = html.replace(/209 \/ 309/g, "209 / 210")
     .replace(/321 · Studio/g, "104 / 319 / 320 / 321 · Studio");
   const { home, unit, language } = apartment3dSelection(params);
-  if (unit) {
+  if (unit && home === "skistar") {
     html = html.replace(
-      "frame.srcdoc=homes[language][key];",
-      `frame.srcdoc=key==='skistar'?homes[language][key].replace('ch=location.hash.slice(1)', 'ch=${JSON.stringify(unit)}'):homes[language][key];`,
+      "frame.srcdoc=homes[language][modelKey];",
+      `frame.srcdoc=key==='skistar'?homes[language][modelKey].replace('ch=location.hash.slice(1)', 'ch=${JSON.stringify(unit)}'):homes[language][modelKey];`,
     );
   }
   return html.replace(
     "fromHash();\n</script>",
-    `Object.values(homes).forEach(version=>{version.skistar=version.skistar.replace(/<option value="210">[^<]*<\\/option>/g,'')});frame.dataset.home=${JSON.stringify(home)};document.getElementById(${JSON.stringify(language)}).click();\n</script>`,
+    `Object.values(homes).forEach(version=>{version.skistar=version.skistar.replace(/<option value="210">[^<]*<\\/option>/g,'')});${home === "glacier" ? `frame.dataset.unit=${JSON.stringify(unit ?? "a4")};` : ""}frame.dataset.home=${JSON.stringify(home)};document.getElementById(${JSON.stringify(language)}).click();\n</script>`,
   );
 }
