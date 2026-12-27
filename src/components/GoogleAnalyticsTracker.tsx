@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { properties } from "@/data/properties";
-import { syncGoogleAnalytics, trackGooglePage, trackGoogleEvent, bookingClickParams, searchEventParams, trackSearchThenNavigate } from "@/lib/googleAnalytics";
+import { syncGoogleAnalytics, trackGooglePage, trackGoogleEvent, bookingClickParams, tour3dClickParams, searchEventParams, trackSearchThenNavigate } from "@/lib/googleAnalytics";
 
 export default function GoogleAnalyticsTracker() {
   const location = useLocation();
@@ -31,6 +31,9 @@ export default function GoogleAnalyticsTracker() {
         }
       } else if (url.protocol === "mailto:" && url.pathname.toLowerCase() === "info@leville.net") {
         trackGoogleEvent("tarjouspyynto_click");
+      } else if (url.origin === window.location.origin && url.pathname.replace(/\/+$/, "") === "/3d") {
+        const params = tour3dClickParams(anchor.href, location.pathname);
+        if (params) trackGoogleEvent("tour_3d_click", params);
       }
     };
     // Delegation includes lazy-loaded and dynamically inserted anchors. The

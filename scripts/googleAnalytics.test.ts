@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { GA_MEASUREMENT_ID, GA_CONFIG, bookingClickParams } from "../src/lib/googleAnalytics";
+import { GA_MEASUREMENT_ID, GA_CONFIG, bookingClickParams, tour3dClickParams } from "../src/lib/googleAnalytics";
 
 describe("requested GA4 configuration", () => {
   it("uses the supplied measurement ID", () => { expect(GA_MEASUREMENT_ID).toBe("G-4RSJCSBRRC"); });
@@ -12,6 +12,15 @@ describe("requested GA4 configuration", () => {
   });
   it("does not invent a property for a general booking link", () => {
     expect(bookingClickParams("https://app.moder.fi/levillenet", [], "/en/accommodations").kohde).toBe("");
+  });
+  it("resolves /3d card click params with property slug, model and source page", () => {
+    expect(tour3dClickParams("https://leville.net/3d?home=glacier&unit=a5&lang=fi", "/majoitukset/glacier-a5-penthouse")).toEqual({
+      kohde: "glacier-a5-penthouse",
+      home: "glacier",
+      unit: "a5",
+      lahde_sivu: "/majoitukset/glacier-a5-penthouse",
+    });
+    expect(tour3dClickParams("https://leville.net/majoitukset", "/")).toBeNull();
   });
 });
 import { isoWeek, searchEventParams, trackSearchThenNavigate } from "../src/lib/googleAnalytics";

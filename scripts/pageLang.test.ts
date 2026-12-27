@@ -32,4 +32,8 @@ describe("booking event language = page language", () => {
   it("page views use their own path", () => {
     expect(eventLanguage("/en/guide", null)).toBe("en");
   });
+  it("/3d page views read language from lang query parameter", () => {
+    expect(eventLanguage("/3d?home=glacier&unit=a5&lang=en", null)).toBe("en");
+    expect(eventLanguage("/3d?home=glacier&unit=a5&lang=fi", null)).toBe("fi");
+  });
 });

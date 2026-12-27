@@ -3,7 +3,12 @@ const SUPPORTED = new Set(["fi", "en", "de", "sv", "fr", "es", "nl"]);
 
 /** First path segment if it is a language prefix, otherwise Finnish. */
 export function pageLanguage(path: string): string {
-  const seg = path.split("/").filter(Boolean)[0]?.toLowerCase();
+  const [pathname, query] = path.split("?");
+  if (query) {
+    const lang = new URLSearchParams(query).get("lang")?.toLowerCase();
+    if (lang && SUPPORTED.has(lang)) return lang;
+  }
+  const seg = (pathname || "").split("/").filter(Boolean)[0]?.toLowerCase();
   return seg && SUPPORTED.has(seg) ? seg : "fi";
 }
 

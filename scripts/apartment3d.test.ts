@@ -74,3 +74,10 @@ test("viewer initialization removes the duplicate 210 choice but preserves the 3
   expect(choices).not.toContain('value="210"');
   expect(choices).toContain('value="310"');
 });
+test("apartment3dTrackPath normalizes known model params and drops unknown ones", async () => {
+  const { apartment3dTrackPath } = await import("../src/lib/apartment3d");
+  expect(apartment3dTrackPath("")).toBe("/3d");
+  expect(apartment3dTrackPath("?lang=en")).toBe("/3d?lang=en");
+  expect(apartment3dTrackPath("?home=glacier&unit=a5&lang=fi&fbclid=123")).toBe("/3d?home=glacier&unit=a5&lang=fi");
+  expect(apartment3dTrackPath("?home=skistar&unit=210&lang=en")).toBe("/3d?home=skistar&unit=43&lang=en");
+});

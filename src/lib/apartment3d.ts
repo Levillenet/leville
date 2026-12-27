@@ -45,6 +45,20 @@ export function apartment3dSelection(params: URLSearchParams) {
   return { home, unit, language: params.get("lang") === "en" ? "en" : "fi" } as const;
 }
 
+/** Normalized path for analytics so only known model/unit/lang parameters are recorded. */
+export function apartment3dTrackPath(search: string): string {
+  const raw = new URLSearchParams(search);
+  const { home, unit, language } = apartment3dSelection(raw);
+  const params = new URLSearchParams();
+  if (raw.has("home")) {
+    params.set("home", home);
+    if (unit) params.set("unit", unit);
+  }
+  if (language === "en" || raw.has("lang")) params.set("lang", language);
+  const qs = params.toString();
+  return qs ? `/3d?${qs}` : "/3d";
+}
+
 /** Run selection inside the supplied isolated document, never access its DOM from the parent. */
 export function apartment3dDocument(html: string, params: URLSearchParams): string {
   html = html.replace(/209 \/ 309/g, "209 / 210")

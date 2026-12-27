@@ -26,7 +26,7 @@ import { propertyFi, locationFi, locationFiBySlug, translateYearFi } from "@/dat
 import { propertyEn, locationEn, locationEnBySlug, translateYearEn } from "@/data/propertyTranslationsEn";
 import { propertyPathByLanguage, buildPropertyHreflangUrls } from "@/data/propertyTranslationStatus";
 import type { Language } from "@/translations";
-import { apartment3dHref, apartment3dCard } from "@/lib/apartment3d";
+import { apartment3dHref, apartment3dCard, apartment3dSelection } from "@/lib/apartment3d";
 
 const PHONE = "+35844131313";
 const PHONE_DISPLAY = "+358 44 13 13 13";
@@ -658,8 +658,11 @@ const PropertyDetail = ({ lang = "fi" }: PropertyDetailProps) => {
               </div>
             </section>
 
-            {apartment3dHref(property.slug, lang) && (() => {
+            {(() => {
+              const tourHref = apartment3dHref(property.slug, lang);
+              if (!tourHref) return null;
               const c = apartment3dCard[lang] ?? apartment3dCard.en;
+              const sel = apartment3dSelection(new URLSearchParams(tourHref.split("?")[1] || ""));
               return (
                 <section className="mb-10" data-testid="apartment-3d-card">
                   <Card className="border-primary/30 bg-primary/5">
@@ -669,7 +672,19 @@ const PropertyDetail = ({ lang = "fi" }: PropertyDetailProps) => {
                         <p className="text-sm text-muted-foreground leading-relaxed">{c.text}</p>
                       </div>
                       <Button asChild size="lg" variant="outline" className="gap-2 shrink-0">
-                        <Link to={apartment3dHref(property.slug, lang)!} target="_blank" rel="noopener noreferrer">
+                        <Link
+                          to={tourHref}
+                          target="_blank"
+                          rel="noopener"
+                          onClick={() => {
+                            window.__lovableEvents?.track?.("project.apartment_3d_opened", {
+                              property_slug: property.slug,
+                              home: sel.home,
+                              unit: sel.unit ?? "",
+                              language: sel.language,
+                            });
+                          }}
+                        >
                           {c.action} <ArrowRight className="w-4 h-4" />
                         </Link>
                       </Button>

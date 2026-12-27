@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.apartment_3d_opened": {
+      "event_schema_version": 1,
+      "description": "Visitor clicked the 3D floor-plan tour card on an apartment page.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "home": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "property_slug": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "property_slug",
+          "home",
+          "unit",
+          "language"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

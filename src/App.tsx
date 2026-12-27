@@ -19,13 +19,13 @@ const StructuredData = lazy(() => import("./components/StructuredData"));
 // The full-screen test viewer must not be covered by visitor banners.
 const VisitorServices = () => {
   const { pathname } = useLocation();
-  if (pathname.replace(/\/+$/, "") === "/3d") return null;
+  const isViewer = pathname.replace(/\/+$/, "") === "/3d";
   return (
     <Suspense fallback={null}>
       <PageViewTracker />
-      <CookieConsent />
       <GoogleAnalyticsTracker />
-      <StructuredData />
+      {!isViewer && <CookieConsent />}
+      {!isViewer && <StructuredData />}
     </Suspense>
   );
 };

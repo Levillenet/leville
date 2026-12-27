@@ -1,4 +1,5 @@
 import { eventLanguage } from "@/lib/pageLang";
+import { apartment3dTrackPath } from "@/lib/apartment3d";
 import { useEffect, useRef, useState } from "react";
 import { hasConsent, readConsent } from "@/lib/cookieConsent";
 import { useLocation } from "react-router-dom";
@@ -216,7 +217,8 @@ const PageViewTracker = () => {
 
   // Track page views
   useEffect(() => {
-    const path = location.pathname;
+    const normalized = location.pathname.replace(/\/+$/, "") || "/";
+    const path = normalized === "/3d" ? apartment3dTrackPath(location.search) : location.pathname;
     if (!hasConsent("analytics")) return;
     if (path === lastPath.current) return;
 
@@ -236,7 +238,7 @@ const PageViewTracker = () => {
     trackEvent(path, getExternalReferrer()).then((id) => {
       currentPageViewId.current = id;
     });
-  }, [location.pathname, consentRevision]);
+  }, [location.pathname, location.search, consentRevision]);
 
   // Scroll depth tracking
   useEffect(() => {
@@ -302,6 +304,18 @@ const PageViewTracker = () => {
                                  "/event/booking-link";
         trackConversion(eventPath, location.pathname);
         return;
+      }
+
+      if (anchor?.href) {
+        try {
+          const u = new URL(anchor.href, window.location.origin);
+          if (u.origin === window.location.origin && u.pathname.replace(/\/+$/, "") === "/3d") {
+            trackConversion("/event/3d-tour-click", location.pathname);
+            return;
+          }
+        } catch {
+          // Ignore malformed href
+        }
       }
     };
 

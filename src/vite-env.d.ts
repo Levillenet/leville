@@ -21,3 +21,9 @@ declare module "*&as=srcset" {
   const srcset: string;
   export default srcset;
 }
+
+interface Window {
+  __lovableEvents?: {
+    track?: (event: string, properties?: Record<string, unknown>) => string | null;
+  };
+}

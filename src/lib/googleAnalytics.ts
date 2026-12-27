@@ -40,7 +40,7 @@ export function trackGooglePage(path: string) {
     page_title: document.title,
   });
 }
-export function trackGoogleEvent(name: "varaa_click" | "tarjouspyynto_click" | "haku_ei_tuloksia" | "tarjous_whatsapp_click" | "tarjous_email_click" | "vaihtoehto_click" | "kalenteri_click" | "yhdistelma_naytetty" | "yhdistelma_click" | "season_quick_open" | "season_quick_book_click", params: Record<string, string> = {}) {
+export function trackGoogleEvent(name: "varaa_click" | "tarjouspyynto_click" | "tour_3d_click" | "haku_ei_tuloksia" | "tarjous_whatsapp_click" | "tarjous_email_click" | "vaihtoehto_click" | "kalenteri_click" | "yhdistelma_naytetty" | "yhdistelma_click" | "season_quick_open" | "season_quick_book_click", params: Record<string, string> = {}) {
   if (!syncGoogleAnalytics()) return;
   (window as AnalyticsWindow).gtag?.("event", name, { ...params, send_to: GA_MEASUREMENT_ID });
 }
@@ -49,6 +49,18 @@ export function bookingClickParams(destination: string, properties: { bookingUrl
   const property = properties.find((item) => new URL(item.bookingUrl).pathname === url.pathname);
   const detailSlug = currentPath.match(/^\/(?:majoitukset|en\/accommodations)\/([^/]+)$/)?.[1];
   return { kohde: property?.slug || detailSlug || "", destination_url: destination };
+}
+export function tour3dClickParams(destination: string, currentPath: string) {
+  let url: URL;
+  try { url = new URL(destination, "https://leville.net"); } catch { return null; }
+  if (url.pathname.replace(/\/+$/, "") !== "/3d") return null;
+  const detailSlug = currentPath.match(/^\/(?:majoitukset|en\/accommodations)\/([^/]+)$/)?.[1] || "";
+  return {
+    kohde: detailSlug,
+    home: url.searchParams.get("home") || "",
+    unit: url.searchParams.get("unit") || "",
+    lahde_sivu: currentPath,
+  };
 }
 export type SearchEventParams = {
   saapuminen: string; lahto: string; oita: number; aikuiset: number; lapset: number;
