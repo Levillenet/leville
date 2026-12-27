@@ -37,6 +37,7 @@ button:disabled{opacity:.5}
 .status{border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:16px}
 .status strong{font-weight:600}.status .meta{font-size:13px;opacity:.85}
 .ok{background:var(--ok-bg);color:var(--ok-fg)}.warn{background:var(--warn-bg);color:var(--warn-fg)}.err{background:var(--err-bg);color:var(--err-fg)}
+.codeinfo{font-size:16px;font-weight:600;text-align:center;padding:10px 12px;border-radius:10px}
 .foot{color:var(--muted);font-size:13px;text-align:center}
 [hidden]{display:none!important}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -84,6 +85,7 @@ button:disabled{opacity:.5}
       <div class="stack" style="margin-top:14px">
         <button class="go" id="confirmBtn" type="button">Kaikki kunnossa – Lähetä koodi</button>
         <button class="alt" id="logBtn" type="button" hidden>Siivous tehty</button>
+        <div id="codeInfo" class="codeinfo" role="status" hidden></div>
         <button class="alt" id="reportBtn" type="button">Puute / huomio</button>
       </div>
     </div>
@@ -91,7 +93,7 @@ button:disabled{opacity:.5}
     <!-- Huomio -->
     <div id="step3" hidden>
       <h1>Huomio</h1>
-      <p class="sub">Kerro lyhyesti, mikä puuttuu tai on vialla. Leville-tiimi saa viestin heti ja hoitaa asian; vieraalle ei lähde mitään.</p>
+      <p class="sub">Kerro lyhyesti, mikä puuttuu tai on vialla. Leville-tiimi saa viestin heti ja hoitaa asian. Tämä ilmoitus ei mene vieraalle.</p>
       <div class="stack" style="margin-top:12px">
         <textarea id="note" maxlength="500"></textarea>
         <button class="go" id="sendReportBtn" type="button">Lähetä tiimille</button>
@@ -171,6 +173,16 @@ button:disabled{opacity:.5}
     }
     return false;
   }
+  // Koodin tila näkyy aina lähetysnapin alla. Lähetyksen jälkeen pysytään samalla sivulla, jotta puutteen voi vielä ilmoittaa.
+  var SEND='Kaikki kunnossa – Lähetä koodi';
+  function codeInfo(kind, text){ var e=$('codeInfo'); e.className='codeinfo '+kind; e.textContent=text; e.hidden=false; }
+  function sentText(at){
+    var m=String(at||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4}) (\d{1,2}):(\d{2})/); if(!m) return 'Koodi lähetetty';
+    var d=new Date(), today=(+m[1]===d.getDate() && +m[2]===d.getMonth()+1 && +m[3]===d.getFullYear());
+    return 'Koodi lähetetty '+(today ? '' : m[1]+'.'+m[2]+'. ')+'klo '+m[4]+'.'+m[5]+(/SMS/.test(at) ? ' (tekstiviesti)' : '');
+  }
+  function mainBtn(label, off){ var b=$('confirmBtn'); b.hidden=false; b.textContent=label; b.disabled=off; $('logBtn').hidden=true; }
+  function logMode(){ $('confirmBtn').hidden=true; var b=$('logBtn'); b.hidden=false; b.disabled=false; b.textContent='Siivous tehty'; codeInfo('warn','Ei saapujaa tänään – koodia ei ole lähetetty tänään'); }
   function onVerify(r){
     busy($('verifyBtn'), false, 'Jatka');
     if (common(r)) return;
@@ -178,23 +190,23 @@ button:disabled{opacity:.5}
     if (r.status==='none'){
       var c0=$('checklist'); c0.innerHTML='';
       var nd=r.days||30; c0.appendChild(rowEl('Saapuvat','Ei saapuvia seuraavan '+nd+' päivän aikana tällä hetkellä. Varauksia voi tulla.'));
-      $('confirmBtn').hidden = true; $('logBtn').hidden = false; showStep(2); return;
+      logMode(); showStep(2); return;
     }
     if (r.status==='later'){
       var c1=$('checklist'); c1.innerHTML='';
       c1.appendChild(rowEl('Seuraava saapuja', r.pvm + '\nTilanne nyt – uusia varauksia voi tulla. Tiedot näkyvät 3 päivää ennen saapumista.'));
-      $('confirmBtn').hidden = true; $('logBtn').hidden = false; showStep(2); return;
+      logMode(); showStep(2); return;
     }
-    if (r.status==='already'){ hideAll(); status('ok','Jo lähetetty','Vieraalle on lähetetty viesti jo '+r.at+'. Ei tarvitse tehdä mitään.'); return; }
     if (r.status==='next'){
       var c2=$('checklist'); c2.innerHTML='';
       c2.appendChild(rowEl('Seuraava saapuja', r.pvm + (r.eta ? ' klo '+r.eta : '')));
       c2.appendChild(rowEl('Henkilöt', r.henkilot, 'ei tietoa'));
       c2.appendChild(rowEl('Lisäpalvelut', r.lisapalvelut, 'ei lisäpalveluita'));
       c2.appendChild(rowEl('Operatiiviset merkinnät', r.merkinnat, 'ei merkintöjä'));
-      $('confirmBtn').hidden = true; $('logBtn').hidden = false; showStep(2); return;
+      logMode(); showStep(2); return;
     }
-    $('confirmBtn').hidden = false; $('logBtn').hidden = true;
+    if (r.status==='already'){ mainBtn('Koodi lähetetty', true); codeInfo('ok', sentText(r.at)); }
+    else { mainBtn(SEND, false); codeInfo('warn','Koodia ei ole vielä lähetetty tänään'); }
     var c=$('checklist'); c.innerHTML='';
     c.appendChild(rowEl('Henkilöt', r.henkilot, 'ei tietoa'));
     c.appendChild(rowEl('Saapuu', r.eta ? 'klo '+r.eta : '', 'ei tietoa'));
@@ -203,12 +215,13 @@ button:disabled{opacity:.5}
     showStep(2);
   }
   function onConfirm(r){
-    busy($('confirmBtn'), false, 'Kaikki kunnossa – Lähetä koodi');
+    busy($('confirmBtn'), false, SEND); busy($('logBtn'), false, 'Siivous tehty');
     $('askBox').hidden = true; $('askBox').innerHTML = '';
-    if (common(r)) return;
-    hideAll();
+    if (common(r)) { if (r.status==='error') showStep(2); return; }
+    clearStatus(); showStep(2);
     switch(r.status){
       case 'askTime': {
+        hideAll();
         status('warn','Lähetysaika','Siivous valmis ennen klo 12. Lähetetäänkö ovikoodi vieraalle nyt vai ajastetaanko klo ' + r.at + '?');
         var box=$('askBox'), bNow=document.createElement('button'), bLater=document.createElement('button');
         bNow.className='go'; bNow.type='button'; bNow.textContent='Lähetä koodi nyt';
@@ -218,19 +231,21 @@ button:disabled{opacity:.5}
         bLater.addEventListener('click', function(){ pick(bLater,'later'); });
         box.appendChild(bNow); box.appendChild(bLater); box.hidden=false; break;
       }
-      case 'scheduled': status('ok','Ajastettu · Scheduled','Siivous kirjattu. Ovikoodi lähtee vieraalle automaattisesti klo ' + r.at + '.'); break;
-      case 'sent': status('ok','Lähetetty','Vieraalle lähti viesti: huoneisto '+r.label+' on valmis + ovikoodi. Leville-tiimi sai kuittauksen.','Kirjattu klo '+r.at); break;
-      case 'already': status('ok','Jo lähetetty','Vieraalle on lähetetty viesti jo '+r.at+'.'); break;
-      case 'none': status('ok','Kirjattu', r.viesti || 'Siivous kirjattu.'); break;
-      case 'noemail': status('warn','Kirjattu','Siivous kirjattu. Vieraalla ei ole sähköpostia, Leville-tiimi lähettää koodin.'); break;
-      case 'nocode': status('warn','Kirjattu','Siivous kirjattu. Ovikoodi puuttuu, Leville-tiimille on ilmoitettu.'); break;
+      case 'scheduled': mainBtn('Siivous kirjattu', true); codeInfo('ok','Siivous kirjattu. Koodi lähtee automaattisesti klo '+String(r.at).replace(':','.')); break;
+      case 'sent':
+      case 'already': mainBtn('Koodi lähetetty', true); codeInfo('ok', sentText(r.at)); break;
+      case 'none':
+        if (!$('confirmBtn').hidden) mainBtn('Siivous kirjattu', true); else busy($('logBtn'), true), $('logBtn').textContent='Siivous kirjattu';
+        codeInfo('ok', r.viesti || 'Siivous kirjattu. Koodia ei ole vielä lähetetty tänään.'); break;
+      case 'noemail': mainBtn('Siivous kirjattu', true); codeInfo('warn','Koodia ei ole lähetetty: vieraan yhteystieto puuttuu tai viesti ei mennyt perille. Leville-tiimi lähettää koodin.'); break;
+      case 'nocode': mainBtn('Siivous kirjattu', true); codeInfo('warn','Koodia ei ole lähetetty: ovikoodi puuttuu. Leville-tiimille on ilmoitettu.'); break;
       case 'closed': status('warn','Ei käytössä nyt','Kuittaus toimii klo '+r.from+'–'+r.to+'.'); showStep(2); break;
     }
   }
   function onReport(r){
     busy($('sendReportBtn'), false, 'Lähetä tiimille');
     if (common(r)) return;
-    hideAll(); status('ok','Ilmoitettu','Leville-tiimi sai viestisi ja hoitaa asian. Vieraalle ei lähetetty mitään.');
+    $('note').value=''; showStep(2); status('ok','Puute ilmoitettu','Leville-tiimi sai viestisi ja hoitaa asian.');
   }
   var run = function(fn, cb, args){
     var data = fn === 'adminUnits' ? { pin: args[0] } : fn === 'report' ? { slug: args[0], pin: args[1], text: args[2] } : { slug: args[0], pin: args[1] };
