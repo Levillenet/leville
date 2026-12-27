@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { prepareSkistarViewer, addKarhunvartijaViewer, replacePreparedViewer } from './prepare-skistar-viewer.mjs';
+import { prepareSkistarViewer, addKarhunvartijaViewer, addGlacierA5Viewer, replacePreparedViewer } from './prepare-skistar-viewer.mjs';
 for (const variable of ['Ui','rn']) {
  const fixture = `<html lang="fi"><body><canvas></canvas><script>let ${variable}="auto";try{let i=localStorage.getItem("levi-wall-height");buttons.some(t=>t.dataset.wall===i)&&(${variable}=i)}catch{}function click(){${variable}="low"}</script></body></html>`;
  test(`${variable}: Auto is the default in Finnish and English, older choices do not override it`,()=>{
@@ -53,4 +53,20 @@ test('Karhunvartija is selectable in both languages without altering earlier mod
  }
  expect(updated.en.karhunvartija3).toContain('lang="en"');
  expect(result).toContain('id="karhunvartija3" aria-controls="model"');
+});
+test('Glacier A5 preserves existing models and defaults to Auto in both languages',()=>{
+ const homes={fi:{karhupirtti:'BEAR_FI',skistar:'SKI_FI',karhunvartija3:'KV_FI'},en:{karhupirtti:'BEAR_EN',skistar:'SKI_EN',karhunvartija3:'KV_EN'}};
+ const source=`<button id="fi"></button><script>const homes=${JSON.stringify(homes)};\nlet language="fi";function fromHash(){display(location.hash==='#karhunvartija3'?'karhunvartija3':'karhupirtti')}</script>`;
+ const apartment='<html lang="fi"><body><script>let Ui="auto";try{let i=localStorage.getItem("levi-wall-height");buttons.some(t=>t.dataset.wall===i)&&(Ui=i)}catch{}</script></body></html>';
+ const result=addGlacierA5Viewer(source,apartment);
+ const updated=JSON.parse(result.split('const homes=')[1].split(';\nlet language=')[0]);
+ for(const lang of ['fi','en']){
+  for(const key of Object.keys(homes[lang])) expect(updated[lang][key]).toBe(homes[lang][key]);
+  expect(updated[lang].glaciera5).not.toContain('localStorage.getItem');
+  expect(new Function(updated[lang].glaciera5.match(/<script>(.*?)<\/script>/s)[1]+';return Ui')()).toBe('auto');
+ }
+ expect(updated.en.glaciera5).toContain('lang="en"');
+ expect(updated.en.glaciera5).toContain('"Parvi":"Loft"');
+ expect(result).toContain('id="glaciera5" aria-controls="model"');
+ expect(result).toContain("location.hash==='#glaciera5'?'glaciera5'");
 });

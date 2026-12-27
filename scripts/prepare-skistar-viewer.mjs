@@ -1,5 +1,7 @@
 /** Adapt UI only: never translate three.js object names or embedded model data. */
 export const viewerTranslations = {
+ 'Pyöriteltävä Glacier A5 malli':'Interactive Glacier A5 model',
+ 'Alaparveke':'Lower balcony', 'Yläparveke':'Upper balcony', 'Parvi':'Loft',
  'Sisänäkymät':'Interior views', 'Takka':'Fireplace', 'Pesuhuone ja WC':'Washroom and WC',
  'Avataan mallia…':'Opening model…', 'Pyöriteltävä Karhunvartija 3 malli':'Interactive Karhunvartija 3 model',
  '4 HLÖ':'4 GUESTS',
@@ -87,5 +89,18 @@ export function addKarhunvartijaViewer(source, apartment) {
  // Keep all three property names and FI/EN controls readable on narrow screens.
  source = source.replace('</style>', '@media(max-width:600px){nav{flex-wrap:wrap;gap:3px}button[aria-controls]{flex:1 1 auto;padding:0 8px;font-size:12px}button[data-language]{flex:0 0 auto;min-height:34px;padding:0 10px}}\n</style>');
  source = source.replace("location.hash==='#skistar'?'skistar':'karhupirtti'", "location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti'");
+ return source;
+}
+
+/** Add Glacier A5 without changing any existing apartment data. */
+export function addGlacierA5Viewer(source, apartment) {
+ const start = source.indexOf('const homes=') + 'const homes='.length;
+ const end = source.indexOf(';\nlet language=', start);
+ if (start < 12 || end < 0) throw new Error('Missing prepared viewer markers');
+ const homes = JSON.parse(source.slice(start, end));
+ for (const lang of ['fi','en']) homes[lang].glaciera5 = prepareSkistarViewer(apartment, lang);
+ source = source.slice(0,start)+JSON.stringify(homes).replaceAll('<','\\u003c')+source.slice(end);
+ source = source.replace('<button id="fi"', '<button type="button" id="glaciera5" aria-controls="model" aria-pressed="false">Glacier A5</button><button id="fi"');
+ source = source.replace("location.hash==='#karhunvartija3'", "location.hash==='#glaciera5'?'glaciera5':location.hash==='#karhunvartija3'");
  return source;
 }
