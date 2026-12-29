@@ -97,11 +97,13 @@ export function addKarhunvartijaViewer(source, apartment) {
  return source;
 }
 
+const glacierSelectorStyles = `#glacierUnit{pointer-events:auto;appearance:none;font:normal 21px Georgia,serif;letter-spacing:-.5px;max-width:230px;padding:4px 32px 4px 10px;border:1px solid #25534633;border-radius:8px;background-color:#fffefa;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23492f22' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}#glacierUnit:focus-visible{outline:2px solid currentColor;outline-offset:-3px}@media(max-width:780px){#glacierUnit{font-size:16px;max-width:190px;padding-right:26px}}`;
+
 function addGlacierSelector(source, current, options = '<option value="a4">A4 · 72 m²</option><option value="a5">A5 · 84 m²</option>') {
  if (!/<h1>[^<]+<\/h1>/.test(source)) throw new Error('Missing Glacier heading');
  source = source.replace('var go=ci("select")', 'var go=ci("#rooms select")');
- source = source.replace(/<h1>[^<]+<\/h1>/, `<select id="glacierUnit" aria-label="Vaihda huoneistoa">${options}</select>`);
- source = source.replace('</style>', `#glacierUnit{pointer-events:auto;font:normal 21px Georgia,serif;letter-spacing:-.5px;max-width:230px;padding-right:30px}#glacierUnit:focus-visible{outline:2px solid currentColor;outline-offset:-3px}@media(max-width:780px){#glacierUnit{font-size:16px;max-width:190px;padding-right:22px}}\n</style>`);
+ source = source.replace(/<h1>[^<]+<\/h1>/, `<select id="glacierUnit" aria-label="Vaihda huoneistoa" title="Vaihda huoneistoa">${options}</select>`);
+ source = source.replace('</style>', glacierSelectorStyles+'\n</style>');
  const script = `<script>(()=>{const select=document.getElementById('glacierUnit');select.value=${JSON.stringify(current)};select.onchange=()=>window.parent.postMessage({type:'glacier-unit',unit:select.value},'*');})();</script>`;
  return source.replace('</body>', script+'</body>');
 }
@@ -155,7 +157,13 @@ const extendedGlacierOptions = [
 function updateExtendedGlacierSelector(source) {
  const pattern=/(<select id="glacierUnit"[^>]*>)[\s\S]*?(<\/select>)/;
  if (!pattern.test(source)) throw new Error('Missing Glacier apartment selector');
- return source.replace(pattern,(_,open,close)=>open+extendedGlacierOptions+close);
+ source = source.replace(pattern,(_,open,close)=>{
+  if (!open.includes('title=')) open=open.replace('aria-label="Vaihda huoneistoa"','aria-label="Vaihda huoneistoa" title="Vaihda huoneistoa"');
+  return open+extendedGlacierOptions+close;
+ });
+ const oldStyles=/#glacierUnit\{[^}]*\}#glacierUnit:focus-visible\{[^}]*\}@media\(max-width:780px\)\{#glacierUnit\{[^}]*\}\}/;
+ if (!oldStyles.test(source)) throw new Error('Missing Glacier selector styles');
+ return source.replace(oldStyles,glacierSelectorStyles);
 }
 
 /** Add newly supplied models to the prepared viewer, preserving every existing model. */
