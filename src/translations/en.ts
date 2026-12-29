@@ -284,8 +284,8 @@ export const en = {
   ajankohtaista: {
     meta: {
       title: "News – Book the Best Dates in Levi | Leville.net",
-      description: "Latest news about Levi accommodations. Spring 2026 discount code -10%, late spring availability and December 2026 now on sale!",
-      keywords: "Levi discount code, Levi offer 2026, Levi spring discount, Levi Christmas 2026, Levi accommodation offer",
+      description: "Latest news from Levi: the winter season is in full swing and booking calendars are now open for December 2027 and January 2028.",
+      keywords: "Levi winter season, Levi December 2027, Levi January 2028, Levi Christmas 2027 accommodation, Levi apartments and cabins",
       canonical: "https://leville.net/en/news"
     },
     title: "News",
@@ -293,6 +293,13 @@ export const en = {
     badge: "News & Offers",
     bookCta: "Browse availability and book",
     items: [
+      {
+        badge: "❄️ Winter Season & 2027–2028",
+        date: "Dec 29, 2026",
+        title: "The winter season is in full swing – bookings now open for December 2027 and January 2028",
+        description: "The winter season in Levi is now in full swing! The slopes, cross-country trails and village services are bustling with peak winter energy, and our guests are enjoying the snowy Lapland atmosphere to the fullest.\n\nAt the same time, we are already looking ahead to next winter: our booking calendars are now open for December 2027 and January 2028 as well. Bookings are already coming in nicely, with strong early demand especially for Christmas and New Year weeks.\n\nSome of our properties are already starting to sell out for December a full year in advance. If you are planning a December or January holiday in Levi and have specific dates or a favourite apartment or cabin in mind, now is a great time to check availability and book ahead.",
+        highlight: "Booking calendars for December 2027 and January 2028 are now open – some properties are already selling out for December a year ahead."
+      },
       {
         badge: "🌤️ Spring 2026",
         date: "Mar 19, 2026",

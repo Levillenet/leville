@@ -108,7 +108,7 @@ const Ajankohtaista = ({ lang = "fi" }: AjankohtaistaProps) => {
                       <CardTitle className="text-2xl text-foreground">{item.title}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-muted-foreground mb-6 leading-relaxed">{item.description}</p>
+                      <p className="text-muted-foreground mb-6 leading-relaxed whitespace-pre-line">{item.description}</p>
                       {item.highlight && (
                         <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
                           <Clock className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />

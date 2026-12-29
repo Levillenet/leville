@@ -3,6 +3,7 @@ export const viewerTranslations = {
  'Pyöriteltävä Glacier A5 malli':'Interactive Glacier A5 model', 'Pyöriteltävä Glacier A4 malli':'Interactive Glacier A4 model',
  'Makuuparvi':'Sleeping loft', 'Suksivarasto':'Ski storage',
  'Alaparveke':'Lower balcony', 'Yläparveke':'Upper balcony', 'Parvi':'Loft',
+ 'Parvelta olohuoneeseen':'From loft to living room',
  'Sisänäkymät':'Interior views', 'Takka':'Fireplace', 'Pesuhuone ja WC':'Washroom and WC',
  'Avataan mallia…':'Opening model…', 'Pyöriteltävä Karhunvartija 3 malli':'Interactive Karhunvartija 3 model',
  '4 HLÖ':'4 GUESTS',

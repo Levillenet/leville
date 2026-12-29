@@ -282,8 +282,8 @@ export const fi = {
   ajankohtaista: {
     meta: {
       title: "Ajankohtaista – Varaa parhaat ajankohdat Leviltä | Leville.net",
-      description: "Ajankohtaiset uutiset Levin majoituksista: ruska ja talven treenikausi 2026, Seuratuki urheiluseuroille ja uuden kauden varaustilanne.",
-      keywords: "Levi alennuskoodi, Levi tarjous 2026, Levi kevät alennus, Levi joulu 2026, Levi majoitus tarjous",
+      description: "Ajankohtaiset uutiset Levin majoituksista: talvikausi on täysillä käynnissä ja varauskalenterit joulukuulle 2027 sekä tammikuulle 2028 on avattu.",
+      keywords: "Levi talvikausi, Levi majoitus joulukuu 2027, Levi tammikuu 2028, Levi joulu 2027, Levin huoneistot ja mökit",
       canonical: "https://leville.net/ajankohtaista"
     },
     title: "Ajankohtaista",
@@ -291,6 +291,13 @@ export const fi = {
     badge: "Uutiset & Tarjoukset",
     bookCta: "Tutustu vapaisiin ajankohtiin ja varaa",
     items: [
+      {
+        badge: "❄️ Talvikausi & 2027–2028",
+        date: "29.12.2026",
+        title: "Talvikausi on täysillä käynnissä – varauskalenterit auki jo joulukuulle 2027 ja tammikuulle 2028",
+        description: "Talvikausi Levillä on nyt täysillä käynnissä! Rinteet, ladut ja kylän palvelut elävät parasta sesonkiaan, ja vieraamme nauttivat talvisesta tunturi-ilmapiiristä täysin siemauksin.\n\nSamalla katse on jo vahvasti ensi talvessa: olemme avanneet varauskalenterit myös joulukuulle 2027 ja tammikuulle 2028. Varauksia tulee jo mukavasti, ja kysyntä erityisesti joulun ja vuodenvaihteen viikoille on jälleen erittäin vilkasta.\n\nOsa kohteistamme alkaa jo olla joulukuun osalta myyty loppuun vuoden päähän. Jos suunnittelet joulun tai tammikuun lomaa Levillä ja sinulla on mielessä tietty huoneisto, mökki tai ajankohta, nyt on hyvä hetki tarkistaa saatavuus ja tehdä varaus ajoissa.",
+        highlight: "Joulukuun 2027 ja tammikuun 2028 kalenterit ovat nyt auki – osa kohteista on joulukuun osalta jo myyty loppuun vuoden päähän."
+      },
       {
         badge: "🍂 Ruska & talvi 2026",
         date: "31.8.2026",
