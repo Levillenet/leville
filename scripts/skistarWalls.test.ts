@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { prepareSkistarViewer, addKarhunvartijaViewer, addGlacierViewer, replacePreparedViewer } from './prepare-skistar-viewer.mjs';
+import { prepareSkistarViewer, addKarhunvartijaViewer, addGlacierViewer, addSuppliedApartmentViewers, replacePreparedViewer } from './prepare-skistar-viewer.mjs';
 for (const variable of ['Ui','rn']) {
  const fixture = `<html lang="fi"><body><canvas></canvas><script>let ${variable}="auto";try{let i=localStorage.getItem("levi-wall-height");buttons.some(t=>t.dataset.wall===i)&&(${variable}=i)}catch{}function click(){${variable}="low"}</script></body></html>`;
  test(`${variable}: Auto is the default in Finnish and English, older choices do not override it`,()=>{
@@ -88,4 +88,36 @@ test('Glacier A4 and A5 share one Glacier menu and preserve other models',()=>{
  expect(result).toContain("modelKey=key==='glacier'");
  expect(result).toContain("event.data.type!=='glacier-unit'");
  expect(result).toContain("location.hash==='#glaciera5'");
+});
+
+test('New Glacier units and Platinum join the prepared viewer without replacing earlier models',()=>{
+ const homes={fi:{karhupirtti:'BEAR_FI',skistar:'SKI_FI',karhunvartija3:'KV_FI'},en:{karhupirtti:'BEAR_EN',skistar:'SKI_EN',karhunvartija3:'KV_EN'}};
+ const display=`function display(key){
+ if(frame.dataset.home===key&&frame.dataset.language===language)return;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.id===key)));
+ frame.title=document.getElementById(key).textContent+' 3D';
+ frame.dataset.home=key;
+ frame.dataset.language=language;
+ frame.srcdoc=homes[language][key];
+}`;
+ const hash="function fromHash(){display(location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti')}";
+ const source=`<style></style><button id="fi"></button><script>const homes=${JSON.stringify(homes)};\nlet language="fi";\n${display}\nbuttons.forEach(b=>b.onclick=()=>display(b.id));\n${hash}</script>`;
+ const model=(name)=>`<html lang="fi"><head><style></style></head><body><h1>${name}</h1><script>function ci(){return {}};let Ui="auto";var go=ci("select");try{let i=localStorage.getItem("levi-wall-height");buttons.some(t=>t.dataset.wall===i)&&(Ui=i)}catch{}</script></body></html>`;
+ const base=addGlacierViewer(source,model('Glacier A4'),model('Glacier A5'));
+ const result=addSuppliedApartmentViewers(base,{a4:model('Glacier A4'),a6:model('Glacier A6'),b3:model('Glacier B3'),b4:model('Glacier B4'),platinum:model('Platinum A2')});
+ const updated=JSON.parse(result.split('const homes=')[1].split(';\nlet language=')[0]);
+ for(const lang of ['fi','en']){
+  for(const unit of ['a4','a5','a6','b3','b4']){
+   expect(updated[lang][`glacier${unit}`]).toContain(`select.value=${JSON.stringify(unit)}`);
+   expect(updated[lang][`glacier${unit}`]).toContain('A6 · 72 m²');
+   expect(updated[lang][`glacier${unit}`]).toContain('B4 · 87 m²');
+  }
+  expect(updated[lang].platinum).toContain('Platinum A2');
+  expect(updated[lang].skistar).toBe(homes[lang].skistar);
+  expect(updated[lang].karhupirtti).toBe(homes[lang].karhupirtti);
+ }
+ expect(result).toContain('id="platinum" aria-controls="model"');
+ expect(result).toContain("key==='glacier'?'glacier'+(frame.dataset.unit||'a4')");
+ expect(result).toContain("!['a4','a5','a6','b3','b4'].includes(event.data.unit)");
+ expect(result).toContain('/^#glacier(a4|a5|a6|b3|b4)$/');
 });

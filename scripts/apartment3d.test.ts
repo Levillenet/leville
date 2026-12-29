@@ -5,6 +5,10 @@ for (const [slug, home, unit] of [
   ["karhupirtti", "karhupirtti", null],
   ["glacier-a4", "glacier", "a4"],
   ["glacier-a5-penthouse", "glacier", "a5"],
+  ["glacier-a6", "glacier", "a6"],
+  ["glacier-b3-penthouse", "glacier", "b3"],
+  ["glacier-b4-penthouse", "glacier", "b4"],
+  ["levi-platinum-a2", "platinum", null],
   ["karhunvartija-3", "karhunvartija3", null],
   ["skistar-studio-102", "skistar", "102"],
   ["skistar-studio-321", "skistar", "28"],
@@ -43,6 +47,10 @@ test("Glacier has its own A4/A5 selection and legacy A5 links remain valid", () 
   expect(apartment3dSelection(new URLSearchParams("home=glacier&unit=a5&lang=en"))).toEqual({ home: "glacier", unit: "a5", language: "en" });
   expect(apartment3dSelection(new URLSearchParams("home=glaciera5"))).toEqual({ home: "glacier", unit: "a5", language: "fi" });
   expect(apartment3dSelection(new URLSearchParams("home=glacier&unit=53"))).toEqual({ home: "glacier", unit: null, language: "fi" });
+  expect(apartment3dSelection(new URLSearchParams("home=glacier&unit=a6&lang=en"))).toEqual({ home: "glacier", unit: "a6", language: "en" });
+  expect(apartment3dSelection(new URLSearchParams("home=glacier&unit=b3"))).toEqual({ home: "glacier", unit: "b3", language: "fi" });
+  expect(apartment3dSelection(new URLSearchParams("home=glacier&unit=b4"))).toEqual({ home: "glacier", unit: "b4", language: "fi" });
+  expect(apartment3dSelection(new URLSearchParams("home=platinum&lang=en"))).toEqual({ home: "platinum", unit: null, language: "en" });
 });
 test("selection bootstraps within the isolated viewer and preserves other model data", () => {
   const html = 'MODEL_DATA;frame.srcdoc=homes[language][modelKey];fromHash();\n</script>';
@@ -57,6 +65,11 @@ test("Glacier direct links bootstrap the selected model inside the isolated view
   const result = apartment3dDocument(html, new URLSearchParams("home=glacier&unit=a5&lang=en"));
   expect(result).toContain('frame.dataset.unit="a5";frame.dataset.home="glacier";document.getElementById("en").click();');
   expect(result).toContain('frame.srcdoc=homes[language][modelKey];');
+});
+test("Platinum direct links bootstrap the isolated Platinum model", () => {
+  const html = 'const homes={fi:{platinum:"PLAT"},en:{platinum:"PLAT"}};frame.srcdoc=homes[language][modelKey];fromHash();\n</script>';
+  const result = apartment3dDocument(html, new URLSearchParams("home=platinum&lang=en"));
+  expect(result).toContain('frame.dataset.home="platinum";document.getElementById("en").click();');
 });
 test("confirmed model labels exclude 309 and identify the shared apartments", () => {
   const result = apartment3dDocument('209 / 309 · 43,5 m²;321 · Studio 28,5 m²;fromHash();\n</script>', new URLSearchParams());
@@ -80,4 +93,6 @@ test("apartment3dTrackPath normalizes known model params and drops unknown ones"
   expect(apartment3dTrackPath("?lang=en")).toBe("/3d?lang=en");
   expect(apartment3dTrackPath("?home=glacier&unit=a5&lang=fi&fbclid=123")).toBe("/3d?home=glacier&unit=a5&lang=fi");
   expect(apartment3dTrackPath("?home=skistar&unit=210&lang=en")).toBe("/3d?home=skistar&unit=43&lang=en");
+  expect(apartment3dTrackPath("?home=glacier&unit=b4&lang=en&fbclid=123")).toBe("/3d?home=glacier&unit=b4&lang=en");
+  expect(apartment3dTrackPath("?home=platinum&lang=en")).toBe("/3d?home=platinum&lang=en");
 });

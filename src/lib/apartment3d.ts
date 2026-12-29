@@ -1,8 +1,12 @@
 /** Only confirmed apartment/model pairs belong here; never guess from floor area. */
-const models: Record<string, { home: "karhupirtti" | "skistar" | "karhunvartija3" | "glacier"; unit?: string }> = {
+const models: Record<string, { home: "karhupirtti" | "skistar" | "karhunvartija3" | "glacier" | "platinum"; unit?: string }> = {
   karhupirtti: { home: "karhupirtti" },
   "glacier-a4": { home: "glacier", unit: "a4" },
   "glacier-a5-penthouse": { home: "glacier", unit: "a5" },
+  "glacier-a6": { home: "glacier", unit: "a6" },
+  "glacier-b3-penthouse": { home: "glacier", unit: "b3" },
+  "glacier-b4-penthouse": { home: "glacier", unit: "b4" },
+  "levi-platinum-a2": { home: "platinum" },
   "karhunvartija-3": { home: "karhunvartija3" },
   "skistar-studio-102": { home: "skistar", unit: "102" },
   "skistar-studio-321": { home: "skistar", unit: "28" },
@@ -38,10 +42,10 @@ export function apartment3dHref(slug: string, language: string): string | null {
 
 export function apartment3dSelection(params: URLSearchParams) {
   const requestedHome = params.get("home");
-  const home = requestedHome === "glacier" || requestedHome === "glaciera4" || requestedHome === "glaciera5" ? "glacier" : requestedHome === "skistar" ? "skistar" : requestedHome === "karhunvartija3" ? "karhunvartija3" : "karhupirtti";
+  const home = requestedHome === "glacier" || requestedHome === "glaciera4" || requestedHome === "glaciera5" ? "glacier" : requestedHome === "skistar" ? "skistar" : requestedHome === "karhunvartija3" ? "karhunvartija3" : requestedHome === "platinum" ? "platinum" : "karhupirtti";
   const requested = params.get("unit") === "210" ? "43" : params.get("unit");
   const legacyGlacierUnit = requestedHome === "glaciera5" ? "a5" : requestedHome === "glaciera4" ? "a4" : null;
-  const unit = home === "skistar" && ["102", "28", "210", "310", "43", "53"].includes(requested ?? "") ? requested : home === "glacier" ? (["a4", "a5"].includes(requested ?? "") ? requested : legacyGlacierUnit) : null;
+  const unit = home === "skistar" && ["102", "28", "210", "310", "43", "53"].includes(requested ?? "") ? requested : home === "glacier" ? (["a4", "a5", "a6", "b3", "b4"].includes(requested ?? "") ? requested : legacyGlacierUnit) : null;
   return { home, unit, language: params.get("lang") === "en" ? "en" : "fi" } as const;
 }
 

@@ -1,6 +1,8 @@
 /** Adapt UI only: never translate three.js object names or embedded model data. */
 export const viewerTranslations = {
  'Pyöriteltävä Glacier A5 malli':'Interactive Glacier A5 model', 'Pyöriteltävä Glacier A4 malli':'Interactive Glacier A4 model',
+ 'Pyöriteltävä Glacier A6 malli':'Interactive Glacier A6 model', 'Pyöriteltävä Glacier B3 malli':'Interactive Glacier B3 model',
+ 'Pyöriteltävä Glacier B4 malli':'Interactive Glacier B4 model', 'Pyöriteltävä Platinum A2 malli':'Interactive Platinum A2 model',
  'Makuuparvi':'Sleeping loft', 'Suksivarasto':'Ski storage',
  'Alaparveke':'Lower balcony', 'Yläparveke':'Upper balcony', 'Parvi':'Loft',
  'Parvelta olohuoneeseen':'From loft to living room',
@@ -9,6 +11,7 @@ export const viewerTranslations = {
  '4 HLÖ':'4 GUESTS',
  'Karhupirtti':'Bearlodge', 'Alakerta':'Ground floor', 'Yläkerta':'Upper floor', 'Molemmat':'Both floors',
  'Pohja':'Floor plan', 'Portaat':'Stairs', 'Olohuone':'Living room', 'Näkymät':'Views',
+ 'Kuva havainnollistaa pohjaratkaisua. Yksityiskohdat voivat poiketa todellisuudesta.':'The model illustrates the layout. Details may differ from the actual apartment.',
  'Seinien korkeus':'Wall height', 'Seinät':'Walls', 'Matalat':'Low', 'Täyskorkeat':'Full height',
  'Säädä korkeutta katselusuunnan mukaan':'Adjust height to the viewing direction',
  'Lähennä':'Zoom in', 'Loitonna':'Zoom out', 'Palauta näkymä':'Reset view',
@@ -94,8 +97,7 @@ export function addKarhunvartijaViewer(source, apartment) {
  return source;
 }
 
-function addGlacierSelector(source, current) {
- const options = '<option value="a4">A4 · 72 m²</option><option value="a5">A5 · 84 m²</option>';
+function addGlacierSelector(source, current, options = '<option value="a4">A4 · 72 m²</option><option value="a5">A5 · 84 m²</option>') {
  if (!/<h1>[^<]+<\/h1>/.test(source)) throw new Error('Missing Glacier heading');
  source = source.replace('var go=ci("select")', 'var go=ci("#rooms select")');
  source = source.replace(/<h1>[^<]+<\/h1>/, `<select id="glacierUnit" aria-label="Vaihda huoneistoa">${options}</select>`);
@@ -141,5 +143,69 @@ export function addGlacierViewer(source, a4, a5) {
  const newHash = "function fromHash(){if(location.hash==='#glaciera5'||location.hash==='#glaciera4'){frame.dataset.unit=location.hash==='#glaciera5'?'a5':'a4';display('glacier');return}display(location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti')}";
  if (!source.includes(oldHash)) throw new Error('Missing hash function');
  source = source.replace(oldHash, newHash);
+ return source;
+}
+
+
+const extendedGlacierOptions = [
+ ['a4','A4 · 72 m²'], ['a5','A5 · 84 m²'], ['a6','A6 · 72 m²'],
+ ['b3','B3 · 87 m²'], ['b4','B4 · 87 m²'],
+].map(([value,label])=>`<option value="${value}">${label}</option>`).join('');
+
+function updateExtendedGlacierSelector(source) {
+ const pattern=/(<select id="glacierUnit"[^>]*>)[\s\S]*?(<\/select>)/;
+ if (!pattern.test(source)) throw new Error('Missing Glacier apartment selector');
+ return source.replace(pattern,(_,open,close)=>open+extendedGlacierOptions+close);
+}
+
+/** Add newly supplied models to the prepared viewer, preserving every existing model. */
+export function addSuppliedApartmentViewers(source, models) {
+ const start = source.indexOf('const homes=') + 'const homes='.length;
+ const end = source.indexOf(';\nlet language=', start);
+ if (start < 12 || end < 0) throw new Error('Missing prepared viewer markers');
+ const homes = JSON.parse(source.slice(start, end));
+ const glacierModels = { a4:models.a4, a6:models.a6, b3:models.b3, b4:models.b4 };
+ for (const lang of ['fi','en']) {
+  for (const [unit,html] of Object.entries(glacierModels)) {
+   if (!html) throw new Error(`Missing Glacier ${unit} model`);
+   homes[lang][`glacier${unit}`] = prepareSkistarViewer(addGlacierSelector(html,unit,extendedGlacierOptions),lang);
+  }
+  if (!homes[lang].glaciera5) throw new Error('Missing Glacier A5 model');
+  homes[lang].glaciera5 = updateExtendedGlacierSelector(homes[lang].glaciera5);
+  if (!models.platinum) throw new Error('Missing Platinum A2 model');
+  homes[lang].platinum = prepareSkistarViewer(models.platinum,lang);
+ }
+ source = source.slice(0,start)+JSON.stringify(homes).replaceAll('<','\\u003c')+source.slice(end);
+ const oldDisplay = `function display(key){
+ const modelKey=key==='glacier'?(frame.dataset.unit==='a5'?'glaciera5':'glaciera4'):key;
+ if(frame.dataset.home===key&&frame.dataset.language===language&&frame.dataset.model===modelKey)return;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.id===key)));
+ frame.title=document.getElementById(key).textContent+' 3D';
+ frame.dataset.home=key;
+ frame.dataset.model=modelKey;
+ frame.dataset.language=language;
+ frame.srcdoc=homes[language][modelKey];
+}`;
+ const newDisplay = `function display(key){
+ const modelKey=key==='glacier'?'glacier'+(frame.dataset.unit||'a4'):key;
+ if(frame.dataset.home===key&&frame.dataset.language===language&&frame.dataset.model===modelKey)return;
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.id===key)));
+ frame.title=document.getElementById(key).textContent+' 3D';
+ frame.dataset.home=key;
+ frame.dataset.model=modelKey;
+ frame.dataset.language=language;
+ frame.srcdoc=homes[language][modelKey];
+}`;
+ if (!source.includes(oldDisplay)) throw new Error('Missing Glacier display function');
+ source = source.replace(oldDisplay,newDisplay);
+ const oldListener = "!['a4','a5'].includes(event.data.unit)";
+ if (!source.includes(oldListener)) throw new Error('Missing Glacier message listener');
+ source = source.replace(oldListener,"!['a4','a5','a6','b3','b4'].includes(event.data.unit)");
+ const oldHash = "function fromHash(){if(location.hash==='#glaciera5'||location.hash==='#glaciera4'){frame.dataset.unit=location.hash==='#glaciera5'?'a5':'a4';display('glacier');return}display(location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti')}";
+ const newHash = "function fromHash(){const glacierHash=location.hash.match(/^#glacier(a4|a5|a6|b3|b4)$/);if(glacierHash){frame.dataset.unit=glacierHash[1];display('glacier');return}if(location.hash==='#platinum'){display('platinum');return}display(location.hash==='#karhunvartija3'?'karhunvartija3':location.hash==='#skistar'?'skistar':'karhupirtti')}";
+ if (!source.includes(oldHash)) throw new Error('Missing Glacier hash function');
+ source = source.replace(oldHash,newHash);
+ if (source.includes('id="platinum"')) throw new Error('Platinum model already added');
+ source = source.replace('<button id="fi"', '<button type="button" id="platinum" aria-controls="model" aria-pressed="false">Platinum A2</button><button id="fi"');
  return source;
 }
