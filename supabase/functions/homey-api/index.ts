@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsFor, readJsonBody, isAdminRequest, isCronRequest, unauthorized } from "../_shared/authGuard.ts";
+import { isHomeyReadAction } from "../_shared/deviceAccess.ts";
 
 
 interface HomeyToken {
@@ -71,7 +72,10 @@ serve(async (req) => {
   }
 
   const body = await readJsonBody(req);
-  if (!await isAdminRequest(req, body) && !isCronRequest(req, body)) {
+  // Viewers may only read device state; changing devices or connections needs
+  // a full admin session or the scheduler secret.
+  const readOnly = isHomeyReadAction(body.action);
+  if (!await isAdminRequest(req, body, { allowViewer: readOnly }) && !isCronRequest(req, body)) {
     return unauthorized(req);
   }
 

@@ -3,6 +3,7 @@ import { vaneOptions, vaneDecision, type VaneCapabilities, type VaneConfig } fro
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsFor, readJsonBody, isAdminRequest, isCronRequest, unauthorized } from "../_shared/authGuard.ts";
+import { isHeatPumpReadRequest } from "../_shared/deviceAccess.ts";
 
 
 const MELCLOUD_BASE_URL = 'https://app.melcloud.com/Mitsubishi.Wifi.Client';
@@ -1104,7 +1105,10 @@ serve(async (req) => {
   }
 
   const reqBody = req.method === 'POST' ? await readJsonBody(req) : {};
-  if (!await isAdminRequest(req, reqBody) && !isCronRequest(req, reqBody)) {
+  // Viewers may only read; anything that commands a pump needs a full admin
+  // session or the scheduler secret.
+  const readOnly = isHeatPumpReadRequest(req.method, new URL(req.url).searchParams.get('action'));
+  if (!await isAdminRequest(req, reqBody, { allowViewer: readOnly }) && !isCronRequest(req, reqBody)) {
     return unauthorized(req);
   }
 

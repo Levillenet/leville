@@ -1,11 +1,15 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { corsFor, readJsonBody, isAdminRequest, unauthorized } from "../_shared/authGuard.ts";
 
 // TEMPORARY diagnostic function: inspects which Beds24 booking fields are
 // available for upcoming arrivals (add-on services = invoice items, internal
 // notes/comments). Returns only field NAMES and non-personal values.
 
 serve(async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") return new Response("ok");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
+  // Booking notes are private: full admin session only.
+  const body = req.method === "POST" ? await readJsonBody(req) : {};
+  if (!await isAdminRequest(req, body, { allowViewer: false })) return unauthorized(req);
   const token = Deno.env.get("BEDS24_API_TOKEN");
   if (!token) return new Response(JSON.stringify({ error: "no token" }), { status: 500 });
 

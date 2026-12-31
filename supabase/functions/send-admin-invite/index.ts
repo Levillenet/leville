@@ -1,20 +1,31 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsFor, readJsonBody, isAdminRequest, unauthorized } from "../_shared/authGuard.ts";
+import { normalizeInviteEmail } from "../_shared/adminInvites.ts";
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': 'https://leville.net',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+// The invitation link always points at the real site, never a caller-supplied address.
+const ADMIN_URL = 'https://leville.net/admin';
 
 serve(async (req) => {
+  const corsHeaders = corsFor(req);
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { email, inviterUserId, siteUrl } = await req.json();
-    const normalizedEmail = (email ?? '').toString().trim().toLowerCase();
-    console.log('Sending admin invite to:', normalizedEmail);
+    const body = await readJsonBody(req);
+    // Only the full admin session may invite; request-supplied user IDs prove nothing.
+    if (!await isAdminRequest(req, body, { allowViewer: false })) {
+      return unauthorized(req);
+    }
+
+    const normalizedEmail = normalizeInviteEmail(body.email);
+    if (!normalizedEmail) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Virheellinen sähköpostiosoite' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -22,30 +33,12 @@ serve(async (req) => {
     
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Check if caller is super_admin
-    const { data: callerRole } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', inviterUserId)
-      .single();
-
-    if (callerRole?.role !== 'super_admin') {
-      return new Response(
-        JSON.stringify({ success: false, error: 'Vain super_admin voi lähettää kutsuja' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Get inviter's email for the invitation message
-    const { data: inviterData } = await supabase.auth.admin.getUserById(inviterUserId);
-    const inviterEmail = inviterData?.user?.email || 'Admin';
-
     // Create or update invitation in database
     const { error: inviteError } = await supabase
       .from('admin_invitations')
       .upsert({ 
         email: normalizedEmail, 
-        invited_by: inviterUserId,
+        invited_by: null,
         expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         used_at: null
       }, { onConflict: 'email' });
@@ -60,8 +53,8 @@ serve(async (req) => {
 
     // Send email if Resend API key is available
     if (resendApiKey) {
-      const adminUrl = `${siteUrl}/admin`;
-      
+      const adminUrl = ADMIN_URL;
+
       const emailResponse = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -76,7 +69,6 @@ serve(async (req) => {
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
               <h1 style="color: #333;">Tervetuloa Leville Admin-paneeliin</h1>
               <p>Sinut on kutsuttu Leville Admin-paneelin käyttäjäksi.</p>
-              <p>Kutsuja: ${inviterEmail}</p>
               <p>Kirjaudu sisään alla olevasta linkistä:</p>
               <p style="margin: 30px 0;">
                 <a href="${adminUrl}" 
@@ -108,8 +100,7 @@ serve(async (req) => {
         );
       }
 
-      console.log('Invitation email sent to:', normalizedEmail);
-      return new Response(
+        return new Response(
         JSON.stringify({ success: true, emailSent: true }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
