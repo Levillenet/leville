@@ -112,18 +112,18 @@
     rows.filter(function (x) { return !filt || x.group === filt; }).forEach(function (x) {
       var mon = x.start.slice(0, 7);
       if (mon !== last) { last = mon; h += '<h2>' + ['tammikuu','helmikuu','maaliskuu','huhtikuu','toukokuu','kesäkuu','heinäkuu','elokuu','syyskuu','lokakuu','marraskuu','joulukuu'][+mon.slice(5) - 1] + '</h2>'; }
-      var locked = /lukittu|muu sääntö/.test(x.status);
+      var locked = /^lukittu|^monen kohteen/.test(x.status);
       h += '<div class="card gap"><div class="row"><div><div class="t">' + esc(x.unit) + ' · ' + wd(x.start) + ' ' + fi(x.start) +
         (x.nights > 1 ? '–' + fi(add(x.start, x.nights)) : '–' + fi(add(x.start, 1))) + '</div>' +
         '<div class="d">' + x.nights + ' yö' + (x.nights > 1 ? 'tä' : '') + (x.min < x.nights ? ', varattavissa ' + x.min + ' yöksi' : '') +
         ' · ' + x.days + ' pv · ' + esc(x.group) + '</div><div style="margin-top:4px">' + chip(x.status) + '</div></div>' +
         '<div class="p"><div class="now">Hinta nyt <b>' + (x.price == null ? '–' : x.price + ' €') + '</b></div>' +
         '<div class="m">' + (x.min > 1 ? x.min + ' yötä' : '1 yö') + ', sis. siivous</div>' +
-        (locked ? '<div class="m">Muuta Moderissa</div>' :
         '<div class="row" style="justify-content:flex-end;margin-top:6px"><input class="eur" type="number" inputmode="numeric" min="50" step="1" value="' + x.target + '" data-k="' + esc(x.k) + '"> €' +
+        (locked ? '<button class="pri" data-unl="' + esc(x.k) + '">Avaa</button></div><div class="m">Sääntö ' + x.rule + (x.pct != null ? ' (' + x.pct + ' %)' : '') + ' – Avaa vapauttaa sen ja asettaa hinnan</div>' :
         '<button class="pri" data-set="' + esc(x.k) + '">Aseta</button></div>' +
         '<div class="m">' + (x.ovr ? 'Oma hinta · <button class="link" data-clr="' + esc(x.k) + '">palauta ryhmän sääntö</button>' :
-          'Ryhmän sääntö: ' + (x.mode === 'exact' ? 'tasan' : 'vähintään') + ' ' + x.target + ' €') + '</div>') +
+          'Ryhmän sääntö: ' + (x.mode === 'exact' ? 'tasan' : 'vähintään') + ' ' + x.target + ' €') + '</div>')) +
         '</div></div></div>';
     });
     if (!rows.length) h += '<p class="m">Ei välejä. Paina "Päivitä Moderista nyt".</p>';
@@ -134,6 +134,13 @@
         var k = b.getAttribute('data-set'), v = document.querySelector('input[data-k="' + k + '"]').value;
         if (!confirm('Asetetaanko hinnaksi ' + v + ' € ja päivitetään Moderiin ja myyntikanaviin heti?')) return;
         call({ action: 'gapSetPrice', gap: k, price: Number(v) }, b);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-unl]'), function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-unl'), v = document.querySelector('input[data-k="' + k + '"]').value;
+        if (!confirm('Avataanko lukitus ja asetetaan hinnaksi ' + v + ' €? Muutos menee heti Moderiin ja myyntikanaviin.')) return;
+        call({ action: 'gapUnlock', gap: k, price: Number(v) }, b);
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-clr]'), function (b) {
