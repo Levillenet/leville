@@ -37,6 +37,7 @@
   th{text-align:left;font-weight:600;color:#5b6b70;font-size:12px;padding:4px 3px}
   td{padding:4px 3px;vertical-align:middle}
   td input,td select{font-size:14px;padding:5px 6px;width:100%}
+  td select{min-width:58px}td select[data-f=mode]{min-width:112px}td input[type=number]{min-width:72px}td input[type=date]{min-width:140px}
   .units{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
   .u{padding:5px 9px;border-radius:20px;border:1px solid #c9d4da;font-size:13px;cursor:pointer;background:#fff}
   .u.on{background:#16201d;color:#fff;border-color:#16201d}
@@ -156,7 +157,7 @@
         S.units.map(function (u) {
           var on = owner[u.id] === gi, dis = owner[u.id] != null && !on;
           return '<span class="u' + (on ? ' on' : '') + (dis ? ' dis' : '') + '" data-u="' + u.id + '" data-gi="' + gi + '">' + esc(u.code) + '</span>';
-        }).join('') + '</div><div class="scroll"><table><tr><th>Väli</th><th>Min</th><th>Avautuu pv ennen</th><th>Hinta €</th><th>Tapa</th><th>Kausi alkaa</th><th>päättyy</th><th></th></tr>' +
+        }).join('') + '</div><div class="scroll"><table><tr><th>Välin yöt</th><th>Min yöt</th><th>Avautuu pv ennen</th><th>Hinta €</th><th>Tapa</th><th>Kausi alkaa</th><th>päättyy</th><th></th></tr>' +
         g.rules.map(function (r, ri) {
           var a = 'data-g="' + gi + '" data-r="' + ri + '"';
           return '<tr><td><select ' + a + ' data-f="len">' + [1, 2, 3].map(function (n) { return '<option' + (r.len == n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></td>' +
