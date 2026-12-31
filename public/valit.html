@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Välit · Leville.net</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#eef3f6;color:#16201d}
+  .wrap{max-width:720px;margin:0 auto;padding:22px 14px 60px}
+  .brand{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#5b6b70}
+  h1{font-size:22px;margin:6px 0 10px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;margin:6px 0 14px}
+  .tab{flex:1;padding:10px;border:1px solid #c9d4da;background:#fff;border-radius:10px;font-size:15px;text-align:center;cursor:pointer}
+  .tab.on{background:#16201d;color:#fff;border-color:#16201d}
+  .card{background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  h2{font-size:15px;margin:16px 0 6px;color:#5b6b70;font-weight:600}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .gap .t{font-size:17px;font-weight:600}
+  .gap .d{font-size:13px;color:#5b6b70}
+  .gap .p{margin-left:auto;text-align:right}
+  .now{font-size:17px;font-variant-numeric:tabular-nums}
+  .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:#e8edf0;color:#3d4a4e}
+  .chip.auki{background:#dff3e6;color:#17643a}.chip.ehd{background:#fff1d6;color:#7a5200}.chip.est{background:#fde2e2;color:#8a1f1f}
+  input,select{font-size:16px;padding:7px 8px;border:1px solid #c9d4da;border-radius:8px;background:#fff;color:#16201d}
+  input.eur{width:86px;text-align:right}
+  button{padding:8px 14px;border:1px solid #c9d4da;background:#fff;border-radius:10px;font-size:14px;color:#16201d;cursor:pointer}
+  button.pri{background:#16201d;color:#fff;border-color:#16201d}
+  button:disabled{opacity:.5}
+  .link{border:0;background:none;padding:0;color:#2b6cb0;font-size:13px;text-decoration:underline}
+  .m{color:#7a878b;font-size:13px}
+  .msg{padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:14px;display:none}
+  .msg.ok{background:#dff3e6;display:block}.msg.err{background:#fde2e2;display:block}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-weight:600;color:#5b6b70;font-size:12px;padding:4px 3px}
+  td{padding:4px 3px;vertical-align:middle}
+  td input,td select{font-size:14px;padding:5px 6px;width:100%}
+  .units{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .u{padding:5px 9px;border-radius:20px;border:1px solid #c9d4da;font-size:13px;cursor:pointer;background:#fff}
+  .u.on{background:#16201d;color:#fff;border-color:#16201d}
+  .u.dis{opacity:.35;cursor:not-allowed}
+  .sw{display:flex;align-items:center;gap:8px;font-size:14px}
+  .help{font-size:13px;color:#5b6b70;line-height:1.45}
+  .scroll{overflow-x:auto}
+  @media (max-width:520px){.gap .p{margin-left:0;width:100%;text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Leville.net</div>
+  <h1>Välit ja hinnat</h1>
+  <div id="msg" class="msg"></div>
+  <div class="bar">
+    <label class="sw"><input type="checkbox" id="auto"> Automaattinen ajo tekee muutokset Moderiin (klo 6.30)</label>
+  </div>
+  <div class="bar">
+    <button id="run">Päivitä Moderista nyt</button>
+    <span class="m" id="upd"></span>
+  </div>
+  <div class="tabs"><div class="tab on" data-t="gaps">Välit</div><div class="tab" data-t="rules">Säännöt</div></div>
+  <div id="gaps"><p class="m">Ladataan…</p></div>
+  <div id="rules" style="display:none"></div>
+</div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbw5sMdbyDITwTJ28NDyexuCKGA1w8cjcDPnAW6XMgABA4UZYMSklZmEvp-EoybL6_imSQ/exec';
+  var K = new URLSearchParams(location.search).get('k') || '';
+  var S = null, CFG = null, filt = '';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fi(iso) { var p = iso.split('-'); return Number(p[2]) + '.' + Number(p[1]) + '.'; }
+  function add(iso, n) { var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return d.toISOString().slice(0, 10); }
+  function wd(iso) { var p = iso.split('-'); return ['su','ma','ti','ke','to','pe','la'][new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()]; }
+  function msg(t, ok) { var m = $('msg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); if (!t) m.className = 'msg'; }
+
+  function call(body, btn) {
+    body.k = K;
+    if (btn) { btn.disabled = true; btn._t = btn.textContent; btn.textContent = 'Odota…'; }
+    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (btn) { btn.disabled = false; btn.textContent = btn._t; }
+        if (r.status === 'denied') { $('gaps').innerHTML = '<p class="m">Ei oikeutta. Tarkista linkki.</p>'; return null; }
+        if (r.status !== 'ok') { msg(r.error || 'Virhe', false); return null; }
+        S = r; CFG = JSON.parse(JSON.stringify(r.config));
+        msg(r.msg || '', true); render(); return r;
+      })
+      .catch(function () { if (btn) { btn.disabled = false; btn.textContent = btn._t; } msg('Yhteys epäonnistui. Yritä uudelleen.', false); });
+  }
+
+  function render() {
+    $('auto').checked = !!S.auto;
+    $('upd').textContent = S.snapshot.at ? 'Tiedot ' + S.snapshot.at : 'Ei vielä ajettu';
+    renderGaps(); renderRules();
+  }
+
+  /* ---------- Välit ---------- */
+  function chip(st) {
+    var c = /^auki/.test(st) ? 'auki' : /^ehdotus/.test(st) ? 'ehd' : /estetty|ei avattu/.test(st) ? 'est' : '';
+    return '<span class="chip ' + c + '">' + esc(st) + '</span>';
+  }
+  function renderGaps() {
+    var rows = S.snapshot.rows || [], groups = {};
+    rows.forEach(function (x) { groups[x.group] = 1; });
+    var h = '<div class="bar"><select id="f"><option value="">Kaikki ryhmät</option>' + Object.keys(groups).sort().map(function (g) {
+      return '<option' + (g === filt ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select>' +
+      '<span class="m">' + rows.length + ' väliä' + (S.snapshot.noRule ? ' · ' + S.snapshot.noRule + ' väliä odottaa avautumista' : '') + '</span></div>';
+    var last = '';
+    rows.filter(function (x) { return !filt || x.group === filt; }).forEach(function (x) {
+      var mon = x.start.slice(0, 7);
+      if (mon !== last) { last = mon; h += '<h2>' + ['tammikuu','helmikuu','maaliskuu','huhtikuu','toukokuu','kesäkuu','heinäkuu','elokuu','syyskuu','lokakuu','marraskuu','joulukuu'][+mon.slice(5) - 1] + '</h2>'; }
+      var locked = /lukittu|muu sääntö/.test(x.status);
+      h += '<div class="card gap"><div class="row"><div><div class="t">' + esc(x.unit) + ' · ' + wd(x.start) + ' ' + fi(x.start) +
+        (x.nights > 1 ? '–' + fi(add(x.start, x.nights)) : '–' + fi(add(x.start, 1))) + '</div>' +
+        '<div class="d">' + x.nights + ' yö' + (x.nights > 1 ? 'tä' : '') + (x.min < x.nights ? ', varattavissa ' + x.min + ' yöksi' : '') +
+        ' · ' + x.days + ' pv · ' + esc(x.group) + '</div><div style="margin-top:4px">' + chip(x.status) + '</div></div>' +
+        '<div class="p"><div class="now">Hinta nyt <b>' + (x.price == null ? '–' : x.price + ' €') + '</b></div>' +
+        '<div class="m">' + (x.min > 1 ? x.min + ' yötä' : '1 yö') + ', sis. siivous</div>' +
+        (locked ? '<div class="m">Muuta Moderissa</div>' :
+        '<div class="row" style="justify-content:flex-end;margin-top:6px"><input class="eur" type="number" inputmode="numeric" min="50" step="1" value="' + x.target + '" data-k="' + esc(x.k) + '"> €' +
+        '<button class="pri" data-set="' + esc(x.k) + '">Aseta</button></div>' +
+        '<div class="m">' + (x.ovr ? 'Oma hinta · <button class="link" data-clr="' + esc(x.k) + '">palauta ryhmän sääntö</button>' :
+          'Ryhmän sääntö: ' + (x.mode === 'exact' ? 'tasan' : 'vähintään') + ' ' + x.target + ' €') + '</div>') +
+        '</div></div></div>';
+    });
+    if (!rows.length) h += '<p class="m">Ei välejä. Paina "Päivitä Moderista nyt".</p>';
+    $('gaps').innerHTML = h;
+    $('f').onchange = function () { filt = this.value; renderGaps(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-set]'), function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-set'), v = document.querySelector('input[data-k="' + k + '"]').value;
+        if (!confirm('Asetetaanko hinnaksi ' + v + ' € ja päivitetään Moderiin ja myyntikanaviin heti?')) return;
+        call({ action: 'gapSetPrice', gap: k, price: Number(v) }, b);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-clr]'), function (b) {
+      b.onclick = function () { call({ action: 'gapSetPrice', gap: b.getAttribute('data-clr'), price: null }, b); };
+    });
+  }
+
+  /* ---------- Säännöt ---------- */
+  function renderRules() {
+    var code = {}; S.units.forEach(function (u) { code[u.id] = u.code; });
+    var owner = {}; CFG.groups.forEach(function (g, gi) { g.units.forEach(function (id) { owner[id] = gi; }); });
+    var h = '<div class="card help"><b>Näin säännöt toimivat.</b> Väli = 1–3 vapaata yötä varausten välissä. Ryhmän säännöistä valitaan se, jonka ' +
+      '<i>välin pituus</i> täsmää, saapumiseen on enintään <i>avautuu</i>-päivien verran ja <i>kausi</i> (valinnainen) sopii. Jos useampi sopii, ' +
+      'käytetään sitä, jonka avautumisraja on pienin. Näin voi porrastaa: esim. 2 yön väli min 2 yötä 60 pv ennen hintaan 299 € ja ' +
+      'min 1 yö 15 pv ennen hintaan 229 €. <i>Hinta</i> on minimiyöpymisen kokonaishinta siivouksineen. <i>Vähintään</i> = nostetaan, jos ' +
+      'hinta on alempi, korkeampaa ei lasketa. <i>Tasan</i> = hinta asetetaan tavoitteeseen myös laskemalla. Välit, joille ei ole sääntöä, jäävät kiinni.</div>';
+    CFG.groups.forEach(function (g, gi) {
+      h += '<div class="card"><div class="row"><input data-g="' + gi + '" data-f="name" value="' + esc(g.name) + '" style="flex:1;min-width:160px;font-weight:600">' +
+        '<label class="m">Siivous <input class="eur" type="number" data-g="' + gi + '" data-f="clean" value="' + g.clean + '"> €</label>' +
+        '<button class="link" data-delg="' + gi + '">poista ryhmä</button></div><div class="units">' +
+        S.units.map(function (u) {
+          var on = owner[u.id] === gi, dis = owner[u.id] != null && !on;
+          return '<span class="u' + (on ? ' on' : '') + (dis ? ' dis' : '') + '" data-u="' + u.id + '" data-gi="' + gi + '">' + esc(u.code) + '</span>';
+        }).join('') + '</div><div class="scroll"><table><tr><th>Väli</th><th>Min</th><th>Avautuu pv ennen</th><th>Hinta €</th><th>Tapa</th><th>Kausi alkaa</th><th>päättyy</th><th></th></tr>' +
+        g.rules.map(function (r, ri) {
+          var a = 'data-g="' + gi + '" data-r="' + ri + '"';
+          return '<tr><td><select ' + a + ' data-f="len">' + [1, 2, 3].map(function (n) { return '<option' + (r.len == n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></td>' +
+            '<td><select ' + a + ' data-f="min">' + [1, 2, 3].filter(function (n) { return n <= r.len; }).map(function (n) { return '<option' + (r.min == n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></td>' +
+            '<td><input type="number" ' + a + ' data-f="days" value="' + r.days + '"></td>' +
+            '<td><input type="number" ' + a + ' data-f="price" value="' + r.price + '"></td>' +
+            '<td><select ' + a + ' data-f="mode"><option value="min"' + (r.mode !== 'exact' ? ' selected' : '') + '>vähintään</option><option value="exact"' + (r.mode === 'exact' ? ' selected' : '') + '>tasan</option></select></td>' +
+            '<td><input type="date" ' + a + ' data-f="from" value="' + esc(r.from) + '"></td>' +
+            '<td><input type="date" ' + a + ' data-f="to" value="' + esc(r.to) + '"></td>' +
+            '<td><button class="link" data-delr="' + gi + '/' + ri + '">×</button></td></tr>';
+        }).join('') + '</table></div><button class="link" data-addr="' + gi + '" style="margin-top:6px">+ lisää sääntö</button></div>';
+    });
+    h += '<div class="bar"><button data-addg="1">+ uusi ryhmä</button><button class="pri" id="save">Tallenna säännöt</button>' +
+      '<button class="link" id="reset">palauta oletukset</button></div>' +
+      '<p class="m">Tallennetut säännöt otetaan käyttöön seuraavassa ajossa (klo 6.30 tai "Päivitä Moderista nyt").</p>';
+    $('rules').innerHTML = h;
+
+    Array.prototype.forEach.call($('rules').querySelectorAll('[data-f]'), function (el) {
+      el.onchange = function () {
+        var g = CFG.groups[+el.getAttribute('data-g')], f = el.getAttribute('data-f'), ri = el.getAttribute('data-r');
+        var v = (f === 'name' || f === 'mode' || f === 'from' || f === 'to') ? el.value : Number(el.value);
+        if (ri == null) g[f] = v; else { g.rules[+ri][f] = v; if (f === 'len' && g.rules[+ri].min > v) g.rules[+ri].min = v; if (f === 'len') renderRules(); }
+      };
+    });
+    Array.prototype.forEach.call($('rules').querySelectorAll('.u'), function (el) {
+      el.onclick = function () {
+        if (el.classList.contains('dis')) return;
+        var g = CFG.groups[+el.getAttribute('data-gi')], id = +el.getAttribute('data-u'), i = g.units.indexOf(id);
+        if (i >= 0) g.units.splice(i, 1); else g.units.push(id); renderRules();
+      };
+    });
+    Array.prototype.forEach.call($('rules').querySelectorAll('[data-delr]'), function (el) {
+      el.onclick = function () { var p = el.getAttribute('data-delr').split('/'); CFG.groups[+p[0]].rules.splice(+p[1], 1); renderRules(); };
+    });
+    Array.prototype.forEach.call($('rules').querySelectorAll('[data-addr]'), function (el) {
+      el.onclick = function () { CFG.groups[+el.getAttribute('data-addr')].rules.push({ len: 1, min: 1, days: 30, price: 199, mode: 'min', from: '', to: '' }); renderRules(); };
+    });
+    Array.prototype.forEach.call($('rules').querySelectorAll('[data-delg]'), function (el) {
+      el.onclick = function () { if (confirm('Poistetaanko ryhmä? Sen huoneistojen välejä ei enää avata.')) { CFG.groups.splice(+el.getAttribute('data-delg'), 1); renderRules(); } };
+    });
+    document.querySelector('[data-addg]').onclick = function () { CFG.groups.push({ name: 'Uusi ryhmä', clean: 0, units: [], rules: [] }); renderRules(); };
+    $('save').onclick = function () { call({ action: 'gapSaveConfig', config: CFG }, this).then(function (r) { if (r) msg('Säännöt tallennettu.', true); }); };
+    $('reset').onclick = function () { if (confirm('Palautetaanko oletusryhmät ja -säännöt?')) call({ action: 'gapResetConfig' }, this); };
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+    t.onclick = function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) { x.classList.toggle('on', x === t); });
+      $('gaps').style.display = t.getAttribute('data-t') === 'gaps' ? '' : 'none';
+      $('rules').style.display = t.getAttribute('data-t') === 'rules' ? '' : 'none';
+    };
+  });
+  $('run').onclick = function () { msg('Haetaan Moderista – kestää noin minuutin…', true); call({ action: 'gapRun' }, this).then(function (r) { if (r) msg('Päivitetty.', true); }); };
+  $('auto').onchange = function () {
+    var on = this.checked;
+    if (on && !confirm('Kytketäänkö automaattinen ajo päälle? Aamuajo luo ja poistaa välisääntöjä Moderiin sääntöjen mukaan.')) { this.checked = false; return; }
+    call({ action: 'gapSetMode', auto: on });
+  };
+  call({ action: 'gapState' });
+})();
+</script>
+</body>
+</html>
