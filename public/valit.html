@@ -123,7 +123,7 @@
         (locked ? '<button class="pri" data-unl="' + esc(x.k) + '">Avaa</button></div><div class="m">Sääntö ' + x.rule + (x.pct != null ? ' (' + x.pct + ' %)' : '') + ' – Avaa vapauttaa sen ja asettaa hinnan</div>' :
         '<button class="pri" data-set="' + esc(x.k) + '">Aseta</button></div>' +
         '<div class="m">' + (x.ovr ? 'Oma hinta · <button class="link" data-clr="' + esc(x.k) + '">palauta ryhmän sääntö</button>' :
-          'Ryhmän sääntö: ' + (x.mode === 'exact' ? 'tasan' : 'vähintään') + ' ' + x.target + ' €') + '</div>')) +
+          'Ryhmän sääntö: ' + (x.mode === 'exact' ? 'tasan' : 'vähintään') + ' ' + x.target + ' €') + '</div>') +
         '</div></div></div>';
     });
     if (!rows.length) h += '<p class="m">Ei välejä. Paina "Päivitä Moderista nyt".</p>';
