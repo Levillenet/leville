@@ -54,7 +54,7 @@
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbw5sMdbyDITwTJ28NDyexuCKGA1w8cjcDPnAW6XMgABA4UZYMSklZmEvp-EoybL6_imSQ/exec';
   var q = new URLSearchParams(location.search), g = q.get('g') || '', k = q.get('k') || '';
-  var out = document.getElementById('out'), units = [], bySlugName = {};
+  var out = document.getElementById('out'), units = [], bySlugName = {}, next = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function post(body) {
     return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
@@ -82,8 +82,17 @@
     }).join('');
     document.getElementById('upd').textContent = 'Päivitetty ' + r.updated + ' · järjestys lähtöajan mukaan';
   }
+  // Huoneistovalikko: nimen perään seuraava lähtö Moderista. Haetaan listan jälkeen, jotta lista aukeaa heti.
+  function unitName(slug) { var u = units.filter(function (x) { return x.slug === slug; })[0]; return u ? u.name : slug; }
+  function showNext() {
+    [].forEach.call(document.getElementById('u').options, function (o) { o.textContent = unitName(o.value) + (next[o.value] ? ' – ' + next[o.value] : ''); });
+  }
+  function loadNext() {
+    if (!units.length) return;
+    post({ action: 'checkoutNext', g: g, k: k }).then(function (r) { if (r && r.status === 'ok' && r.next) { next = r.next; showNext(); } }).catch(function () {});
+  }
   function load() {
-    post({ action: 'checkoutList', g: g, k: k }).then(render)
+    post({ action: 'checkoutList', g: g, k: k }).then(function (r) { render(r); loadNext(); })
       .catch(function () { out.innerHTML = '<p class="m">Lataus epäonnistui. Yritä uudelleen.</p>'; });
   }
   var msg = document.getElementById('msg');
@@ -92,7 +101,7 @@
     if (!/^\d{2}:\d{2}$/.test(time)) { msg.textContent = 'Anna lähtöaika.'; return; }
     b.disabled = true; b.textContent = 'Odota…'; msg.textContent = '';
     post({ action: 'checkoutManual', g: g, k: k, slug: slug, day: day, time: time }).then(function (r) {
-      if (r.status === 'ok') { render(r); msg.textContent = 'Tallennettu: ' + document.getElementById('u').selectedOptions[0].text + ' klo ' + time + '.'; }
+      if (r.status === 'ok') { render(r); loadNext(); msg.textContent = 'Tallennettu: ' + unitName(slug) + ' klo ' + time + '.'; }
       else msg.textContent = 'Tallennus epäonnistui (' + (r.error || r.status) + ').';
     }).catch(function () { msg.textContent = 'Tallennus epäonnistui. Yritä uudelleen.'; })
       .then(function () { b.disabled = false; b.textContent = 'Tallenna'; });
@@ -102,7 +111,7 @@
     if (!confirm('Poistetaanko ' + t.getAttribute('data-name') + ' lähtöaika?')) return;
     t.disabled = true;
     post({ action: 'checkoutManual', g: g, k: k, slug: t.getAttribute('data-slug'), day: t.getAttribute('data-day'), clear: true })
-      .then(function (r) { if (r.status === 'ok') render(r); else load(); }).catch(load);
+      .then(function (r) { if (r.status === 'ok') { render(r); loadNext(); } else load(); }).catch(load);
   });
   document.getElementById('refresh').onclick = load;
   load();
