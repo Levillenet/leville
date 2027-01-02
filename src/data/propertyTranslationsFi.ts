@@ -568,7 +568,7 @@ Huoneisto on Eturinteen Alppikylän talon toisessa kerroksessa osoitteessa Ratsa
 ${LEVIN_KYLA}
 
 **Parvekkeet kahdessa kerroksessa**
-Koko huoneiston levyinen parveke avautuu kadulle ja Hullu Poro Areenan suuntaan, ja yläkerrassa on toinen parveke samaan suuntaan. Parvekkeelta näkee Levin iltaelämän.
+Koko huoneiston levyinen parveke avautuu kadulle ja Hullu Poro Areenan suuntaan, ja yläkerrassa on toinen parveke samaan suuntaan.
 
 **Sauna**
 Oma sauna rinnepäivän jälkeen.
@@ -622,7 +622,7 @@ Huoneisto on Eturinteen Alppikylän talon toisessa kerroksessa osoitteessa Ratsa
 ${LEVIN_KYLA}
 
 **Parvekkeet kahdessa kerroksessa**
-Koko huoneiston levyinen parveke avautuu kadulle ja Hullu Poro Areenan suuntaan, ja yläkerrassa on toinen parveke samaan suuntaan. Parvekkeelta näkee Levin iltaelämän.
+Koko huoneiston levyinen parveke avautuu kadulle ja Hullu Poro Areenan suuntaan, ja yläkerrassa on toinen parveke samaan suuntaan.
 
 **Sauna**
 Oma sauna rinnepäivän jälkeen.

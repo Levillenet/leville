@@ -568,7 +568,7 @@ The apartment is on the second floor of the Eturinteen Alppikylä building at Ra
 ${LEVI_VILLAGE}
 
 **Balconies on two levels**
-The full-width balcony faces the street and Hullu Poro Arena, and there is a second balcony upstairs facing the same way. From the balcony you can follow Levi's evening life.
+The full-width balcony faces the street and Hullu Poro Arena, and there is a second balcony upstairs facing the same way.
 
 **Sauna**
 Your own sauna after a day on the slopes.
@@ -622,7 +622,7 @@ The apartment is on the second floor of the Eturinteen Alppikylä building at Ra
 ${LEVI_VILLAGE}
 
 **Balconies on two levels**
-The full-width balcony faces the street and Hullu Poro Arena, and there is a second balcony upstairs facing the same way. From the balcony you can follow Levi's evening life.
+The full-width balcony faces the street and Hullu Poro Arena, and there is a second balcony upstairs facing the same way.
 
 **Sauna**
 Your own sauna after a day on the slopes.
