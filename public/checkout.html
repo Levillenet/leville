@@ -35,7 +35,7 @@
   <div id="form" hidden>
     <div class="brand">Leville.net</div>
     <h1>Check out</h1>
-    <div class="unit" id="unitName"></div>
+    <div class="unit"><span id="unitName"></span><div id="depDay" hidden></div></div>
 
     <div class="card">
       <p class="q">We will leave on the departure morning at · Lähdemme lähtöpäivän aamuna klo</p>
@@ -49,11 +49,21 @@
     <div class="err" id="err"></div>
   </div>
 
+  <div id="ask" class="card" hidden>
+    <p class="q" id="askMsg"></p>
+    <button class="go" id="askYes" type="button">Yes, we are leaving now · Kyllä, lähdemme nyt</button>
+    <button class="now" id="askNo" type="button">No, go back · Ei, takaisin</button>
+  </div>
+
+
   <div id="done" class="done" hidden>
     <div class="tick">✓</div>
     <h1 style="font-size:24px">Thank you! · Kiitos!</h1>
     <p id="doneMsg" style="font-size:17px"></p>
-    <p class="hint">If your plans change, you can send again. · Jos aikataulu muuttuu, voitte lähettää uudelleen.</p>
+    <button class="go" id="changeBtn" type="button">Change · Muuta</button>
+    <button class="now" id="cancelBtn" type="button">Cancel this notice · Peru ilmoitus</button>
+    <div class="err" id="err2"></div>
+    <p class="hint" id="agreed" hidden>This time has been agreed with us. To change it, please call +358 44 13 13 13. · Aika on sovittu kanssamme. Muutokset numerosta +358 44 13 13 13.</p>
     <p class="hint">Have a safe trip! · Hyvää kotimatkaa!</p>
   </div>
 
@@ -65,6 +75,7 @@
   var q = new URLSearchParams(location.search);
   var slug = String(q.get('unit') || '').toLowerCase().trim();
   var time = '', mode = 'planned';
+  var stay = null, touched = false;
   function $(id) { return document.getElementById(id); }
   function pad(h) { return (h < 10 ? '0' : '') + h; }
   function api(data, cb) {
@@ -79,13 +90,13 @@
       var v = pad(h) + ':' + m, b = document.createElement('button');
       b.type = 'button'; b.textContent = v;
       b.onclick = function () {
-        time = v; mode = 'planned'; clearChips(); b.className = 'on';
+        touched = true; time = v; mode = 'planned'; clearChips(); b.className = 'on';
         $('send').disabled = false;
       };
       box.appendChild(b);
     });
     $('eveBtn').onclick = function () {
-      time = ''; mode = 'evening'; clearChips(); $('eveBtn').className = 'eve on';
+      touched = true; time = ''; mode = 'evening'; clearChips(); $('eveBtn').className = 'eve on';
       $('send').disabled = false;
     };
   }
@@ -100,14 +111,55 @@
           : 'Sending failed, please try again. · Lähetys epäonnistui, yrittäkää uudelleen.';
         return;
       }
-      $('doneMsg').textContent = r.tila === 'lähdössä nyt'
-        ? 'Departure registered ' + r.aika + ' · Lähtö kirjattu klo ' + r.aika
-        : r.tila === 'illalla'
-        ? 'Departure this evening · Lähtö tänä iltana'
-        : 'Departure time ' + r.aika + ' · Lähtöaika klo ' + r.aika;
-      $('form').hidden = true; $('done').hidden = false;
+      showDone({ pvm: r.paiva || '', aika: r.aika, tila: r.tila });
     });
   }
+  function show(id) { ['loading', 'form', 'ask', 'done'].forEach(function (x) { $(x).hidden = x !== id; }); window.scrollTo(0, 0); }
+  function day(iso, fi) {
+    if (!iso) return '';
+    var p = iso.split('-'), d = new Date(Number(p[0]), p[1] - 1, Number(p[2]));
+    return fi ? ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'
+      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+  }
+  function showDone(x) {
+    var en = day(x.pvm), fi = day(x.pvm, true);
+    $('doneMsg').textContent = x.tila === 'lähdössä nyt'
+      ? 'Departure registered ' + x.aika + ' · Lähtö kirjattu klo ' + x.aika
+      : x.tila === 'illalla'
+      ? 'Departure in the evening ' + en + ' · Lähtö illalla ' + fi
+      : 'Departure ' + en + ' at ' + x.aika + ' · Lähtö ' + fi + ' klo ' + x.aika;
+    var agreed = x.tila === 'sovittu';
+    $('agreed').hidden = !agreed; $('changeBtn').hidden = $('cancelBtn').hidden = agreed;
+    $('cancelBtn').disabled = false; $('err2').textContent = '';
+    show('done');
+  }
+  function backToForm() { time = ''; mode = 'planned'; clearChips(); busy(false); $('err').textContent = ''; show('form'); }
+  function cancelNotice() {
+    $('err2').textContent = ''; $('cancelBtn').disabled = true;
+    api({ action: 'checkoutCancel', slug: slug }, function (r) {
+      $('cancelBtn').disabled = false;
+      if (r.status !== 'ok') { $('err2').textContent = 'Cancelling failed, please try again. · Peruminen epäonnistui, yrittäkää uudelleen.'; return; }
+      backToForm();
+      $('err').textContent = 'Your notice has been cancelled. · Ilmoituksenne on peruttu.';
+    });
+  }
+  function leaveNow() {
+    if (!stay || !stay.lahto || stay.lahto <= stay.tanaan) { submit('now'); return; }
+    $('askMsg').textContent = 'Your booking continues until ' + day(stay.lahto) + '. Are you leaving for good now? · Varauksenne jatkuu ' + day(stay.lahto, true) + ' asti. Lähdettekö lopullisesti nyt?';
+    show('ask');
+  }
+  function loadStay() {
+    api({ action: 'checkoutStay', slug: slug }, function (r) {
+      if (r.status !== 'ok') return;
+      stay = r;
+      if (r.lahto) {
+        $('depDay').textContent = 'Departure day ' + day(r.lahto) + ' · Lähtöpäivä ' + day(r.lahto, true); $('depDay').hidden = false;
+        $('eveBtn').hidden = r.lahto <= r.tanaan;
+      }
+      if (r.ilmoitus && !touched && !$('form').hidden) showDone(r.ilmoitus);
+    });
+  }
+
   if (!slug) { $('loading').hidden = true; $('notfound').hidden = false; return; }
   api({ action: 'checkoutInfo', slug: slug }, function (r) {
     $('loading').hidden = true;
@@ -115,8 +167,13 @@
     $('unitName').textContent = 'Levi ' + r.label;
     buildTimes();
     $('send').onclick = function () { submit(mode); };
-    $('nowBtn').onclick = function () { submit('now'); };
+    $('nowBtn').onclick = function () { touched = true; leaveNow(); };
+    $('askYes').onclick = function () { show('form'); submit('now'); };
+    $('askNo').onclick = backToForm;
+    $('changeBtn').onclick = function () { touched = true; backToForm(); };
+    $('cancelBtn').onclick = cancelNotice;
     $('form').hidden = false;
+    loadStay();
   });
 })();
 </script>
