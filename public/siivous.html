@@ -207,6 +207,8 @@ button:disabled{opacity:.5}
       logMode(); showStep(2); return;
     }
     if (r.status==='already'){ mainBtn('Koodi lähetetty', true); codeInfo('ok', sentText(r.at)); }
+    else if (r.airbnb && r.siivottuKlo){ mainBtn('Siivous kirjattu', true); codeInfo('ok','Siivous kirjattu klo '+r.siivottuKlo+'. Airbnb-varaus: Leville.net-tiimi lähettää koodin vieraalle. Sinun ei tarvitse tehdä muuta.'); }
+    else if (r.airbnb){ mainBtn('Kaikki kunnossa – Siivous valmis', false); codeInfo('ok','Airbnb-varaus: kuittaa siivous valmiiksi, niin Leville.net-tiimi lähettää koodin vieraalle.'); }
     else { mainBtn(SEND, false); codeInfo('warn','Koodia ei ole vielä lähetetty tänään'); }
     var c=$('checklist'); c.innerHTML='';
     c.appendChild(rowEl('Henkilöt', r.henkilot, 'ei tietoa'));
